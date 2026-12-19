@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Flashcards</title>
+<style>
+:root{
+  --bg:#f3f4f7;--card:#ffffff;--text:#1b1f24;--muted:#6b7280;--line:#e2e5ea;
+  --accent:#1f5fa8;--accent-ink:#ffffff;--soft:#e8f0fb;--cloze:#1f5fa8;
+  --g1:#c0392b;--g2:#d4731c;--g3:#b7911f;--g4:#2f855a;--g5:#2b6cb0;
+  --new:#2b6cb0;--learn:#c05621;--due:#2f855a;--star:#d69e2e;
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111316;--card:#1b1e23;--text:#e8eaed;--muted:#9aa0a6;--line:#2f343b;
+  --accent:#5b9bea;--accent-ink:#0b1220;--soft:#1d2a3b;--cloze:#7fb3f5;
+  --g1:#e5675a;--g2:#ee9a4d;--g3:#d9be55;--g4:#5cbf86;--g5:#6aa8ef;
+  --new:#6aa8ef;--learn:#ef9a5b;--due:#5cbf86;--star:#ecc94b;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#back{border:0;background:none;color:var(--accent);font-size:17px;padding:6px 8px 6px 0;cursor:pointer}
+#gear{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;padding:6px 0;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 32px)}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);
+  border-radius:12px;padding:12px 14px;font-weight:600;flex:1;min-height:48px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--g1)}
+.btn.big{width:100%;font-size:18px;min-height:56px;margin:6px 0 14px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap}
+.muted{color:var(--muted)} .center{text-align:center} .small{font-size:14px}
+.list{display:flex;flex-direction:column;gap:10px}
+.deck{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--text);
+  border-radius:var(--radius);padding:14px 16px;width:100%}
+.deck-name{font-weight:700;font-size:17px;margin-bottom:6px}
+.deck-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;align-items:center}
+.pill{border-radius:999px;padding:2px 10px;font-weight:600;background:var(--soft)}
+.pill.due{color:var(--due)}.pill.new{color:var(--new)}
+.exam{background:var(--accent);color:var(--accent-ink);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;
+  display:flex;align-items:baseline;gap:10px}
+.exam b{font-size:30px;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;text-align:center}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:13px;color:var(--muted)}
+.search,input[type=text],input[type=number],input[type=date],select{
+  width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0 12px}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0 12px;resize:vertical}
+label.lb{font-weight:600;font-size:15px;display:block}
+.cards{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden}
+.citem{text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);padding:12px 14px;width:100%}
+.citem:last-child{border-bottom:0}
+.citem .q{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.citem .s{font-size:13px;color:var(--muted)}
+.counter{text-align:center;font-weight:700;margin-bottom:10px;font-size:14px}
+.counter .n{color:var(--new)}.counter .l{color:var(--learn)}.counter .r{color:var(--due)}
+.flash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;min-height:38vh;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);font-size:19px;overflow-wrap:break-word}
+.flash .front,.flash .back{text-align:left}
+.flash hr{border:0;border-top:1px dashed var(--line);margin:18px 0}
+.star{color:var(--star);font-size:14px;font-weight:700;margin-bottom:6px}
+.content img{max-width:100%;height:auto;border-radius:10px;display:block;margin:10px auto;cursor:zoom-in;background:#fff}
+.content table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0;display:block;overflow-x:auto}
+.content th,.content td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.content th{background:var(--soft)}
+.content ul,.content ol{padding-left:22px;margin:6px 0}
+.cz{color:var(--cloze);font-weight:700}
+.czq{color:var(--cloze);font-weight:700;background:var(--soft);border-radius:6px;padding:0 6px}
+.ans{font-weight:800;text-transform:uppercase;font-size:20px;letter-spacing:.01em}
+.ans table,.ans img{text-transform:none;font-weight:400}
+.cz{text-transform:uppercase}
+.exp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:16px;opacity:.85}
+.exp-l{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.grades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
+.grade{border:0;border-radius:12px;padding:8px 2px;color:#fff;font-weight:700;min-height:66px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.15;text-align:center}
+.grade small{font-weight:500;opacity:.95;font-size:12px;margin-top:4px}
+.k1{background:var(--g1)}.k2{background:var(--g2)}.k3{background:var(--g3)}.k4{background:var(--g4)}.k5{background:var(--g5)}
+@media (prefers-color-scheme:dark){.grade{color:#0b0d10}}
+.done{text-align:center;padding:40px 10px}
+.done .emoji{font-size:54px}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.box h3{margin:0 0 6px;font-size:17px}
+.tb{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tb button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;min-width:44px;min-height:40px;padding:4px 10px;font-weight:700}
+.ed{min-height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);margin:4px 0 6px;outline:none;font-size:16px;overflow-wrap:break-word}
+.ed:focus{border-color:var(--accent)}
+.ed:empty:before{content:attr(data-ph);color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#zoom.on{display:block}
+#zoom img{display:block;width:100%;height:auto;margin:auto;background:#fff}
+#zoom.big img{width:250%;max-width:none}
+#zoomx{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:31;display:none;background:#fff;color:#111;border:0;border-radius:999px;padding:8px 14px;font-weight:700}
+#zoomx.on{display:block}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);
+  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><button id="back" hidden>‹ Voltar</button><h1 id="title">Flashcards</h1><button id="gear">Ajustes</button></header>
+<main id="app"><p class="muted center">Carregando…</p></main>
+<div id="zoom"><img alt=""></div><button id="zoomx">Fechar ✕</button>
+<div id="toast"></div>
+<script>
+(function(){
+"use strict";
+var MIN = 60000, DAY = 86400000;
+var GRADES = ["Errei","Errei parcial","Acertei parcial","Acertei","Dominado"];
+
+/* ================= armazenamento (IndexedDB, com reserva em localStorage) ================= */
+var idb = null, memMedia = {};
+function openIDB(){
+  return new Promise(function(res){
+    try{
+      var r = indexedDB.open("flashcards", 1);
+      r.onupgradeneeded = function(){ var d=r.result; if(!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); if(!d.objectStoreNames.contains("media")) d.createObjectStore("media"); };
+      r.onsuccess = function(){ idb = r.result; res(); };
+      r.onerror = function(){ res(); };
+    }catch(e){ res(); }
+  });
+}
+function idbGet(store, key){
+  return new Promise(function(res){
+    if(!idb) return res(store==="media" ? memMedia[key] : null);
+    try{ var q = idb.transaction(store).objectStore(store).get(key); q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){ res(null); }
+  });
+}
+function idbPut(store, key, val){
+  return new Promise(function(res,rej){
+    if(!idb){ if(store==="media") memMedia[key]=val; else try{ localStorage.setItem("flashcards-db-v2", JSON.stringify(val)); }catch(e){ return rej(e); } return res(); }
+    try{ var t = idb.transaction(store,"readwrite"); t.objectStore(store).put(val,key); t.oncomplete=function(){res();}; t.onerror=function(){rej(t.error);}; }catch(e){ rej(e); }
+  });
+}
+function idbDel(store, key){
+  return new Promise(function(res){ if(!idb){ delete memMedia[key]; return res(); } try{ var t=idb.transaction(store,"readwrite"); t.objectStore(store).delete(key); t.oncomplete=res; t.onerror=res; }catch(e){ res(); } });
+}
+function idbKeys(store){
+  return new Promise(function(res){
+    if(!idb) return res(Object.keys(memMedia));
+    try{ var q = idb.transaction(store).objectStore(store).getAllKeys(); q.onsuccess=function(){res(q.result||[]);}; q.onerror=function(){res([]);}; }catch(e){ res([]); }
+  });
+}
+var db, saveTimer, saveWarned=false;
+function save(now){
+  clearTimeout(saveTimer);
+  var go = function(){ idbPut("kv","db",db).catch(function(){ if(!saveWarned){ saveWarned=true; toast("Não foi possível salvar. Faça um backup."); } }); };
+  if(now) go(); else saveTimer = setTimeout(go, 250);
+}
+document.addEventListener("visibilitychange", function(){ if(document.hidden && db) save(true); });
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function emptyDB(){ return {version:2, decks:[], notes:[], cards:[], settings:{examDate:""}, lastBackup:null}; }
+function newSched(){ return {state:"new", due:null, iv:0, ease:2.5, reps:0, sr:0, lapses:0}; }
+
+/* migra a versão 1 (localStorage) */
+function migrateV1(){
+  var s; try{ s = localStorage.getItem("flashcards-db-v1"); }catch(e){}
+  if(!s) return null;
+  var o; try{ o = JSON.parse(s); }catch(e){ return null; }
+  if(!o || !o.decks || !o.cards) return null;
+  var d = emptyDB(); d.lastBackup = o.lastBackup||null;
+  o.decks.forEach(function(x){ d.decks.push({id:x.id, name:x.name, created:x.created, newPerDay:x.newPerDay||20, newLog:x.newLog||{date:"",count:0}}); });
+  o.cards.forEach(function(c){
+    var n = {id:uid(), deckId:c.deckId, front:textToHTML(c.front), back:textToHTML(c.back), star:false, created:c.created};
+    d.notes.push(n);
+    var k = {id:c.id, noteId:n.id, deckId:c.deckId, ord:0, created:c.created, state:c.state, due:c.due, iv:c.iv||0, ease:c.ease||2.5, reps:c.reps||0, sr:c.state==="review"?1:0, lapses:c.lapses||0};
+    d.cards.push(k);
+  });
+  return d;
+}
+function textToHTML(t){ return esc(t||"").replace(/\n/g,"<br>"); }
+
+/* ================= mídia ================= */
+var urlCache = {};
+function mediaURL(name){
+  if(urlCache[name]) return Promise.resolve(urlCache[name]);
+  return idbGet("media", name).then(function(b){ if(!b) return null; var u = URL.createObjectURL(b); urlCache[name]=u; return u; });
+}
+function hydrate(root){
+  (root||document).querySelectorAll("img[data-media]").forEach(function(im){
+    if(im.getAttribute("src")) return;
+    mediaURL(im.getAttribute("data-media")).then(function(u){ if(u) im.src = u; else im.alt="(imagem não encontrada)"; });
+  });
+}
+function compressImage(file){
+  return new Promise(function(res,rej){
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){
+      var max = 1600, w = im.naturalWidth, h = im.naturalHeight, r = Math.min(1, max/Math.max(w,h));
+      var c = document.createElement("canvas"); c.width = Math.round(w*r); c.height = Math.round(h*r);
+      var x = c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(b){ b ? res(b) : rej(); }, "image/jpeg", 0.82);
+    };
+    im.onerror = function(){ URL.revokeObjectURL(url); rej(); };
+    im.src = url;
+  });
+}
+function storeImage(file){
+  return compressImage(file).then(function(b){ var name = "img-"+uid()+".jpg"; return idbPut("media", name, b).then(function(){ urlCache[name]=URL.createObjectURL(b); return name; }); });
+}
+function dataURLtoBlob(du){
+  var m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(du); if(!m) return null;
+  var bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return new Blob([a], {type:m[1]});
+}
+function blobToDataURL(b){ return new Promise(function(res){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.readAsDataURL(b); }); }
+
+/* ================= HTML seguro ================= */
+var ALLOWED = {B:1,STRONG:1,I:1,EM:1,U:1,BR:1,DIV:1,P:1,UL:1,OL:1,LI:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TD:1,TH:1,IMG:1,SPAN:1,SUP:1,SUB:1,FONT:1,H3:1,H4:1};
+function sanitize(html){
+  var t = document.createElement("template"); t.innerHTML = html || "";
+  (function walk(node){
+    Array.prototype.slice.call(node.childNodes).forEach(function(n){
+      if(n.nodeType===3) return;
+      if(n.nodeType!==1){ n.remove(); return; }
+      var tag = n.tagName;
+      if(tag==="SCRIPT"||tag==="STYLE"||tag==="META"||tag==="LINK"||tag==="TITLE"){ n.remove(); return; }
+      if(!ALLOWED[tag]){ walk(n); while(n.firstChild) n.parentNode.insertBefore(n.firstChild, n); n.remove(); return; }
+      var keep = {};
+      if(tag==="IMG"){
+        var m = n.getAttribute("data-media") || ((n.getAttribute("src")||"").indexOf("media:")===0 ? n.getAttribute("src").slice(6) : "");
+        if(m) keep["data-media"] = m; else { n.remove(); return; }
+      }
+      if(tag==="TD"||tag==="TH"){ ["colspan","rowspan"].forEach(function(a){ var v=n.getAttribute(a); if(v && /^\d+$/.test(v)) keep[a]=v; }); }
+      var col = n.style && n.style.color, bg = n.style && (n.style.backgroundColor);
+      if(tag==="FONT" && n.getAttribute("color")) col = n.getAttribute("color");
+      var st = []; if(col) st.push("color:"+col); if(bg && bg!=="transparent" && !/rgba\(0, 0, 0, 0\)/.test(bg)) st.push("background-color:"+bg);
+      if(n.style && /bold|[6-9]00/.test(n.style.fontWeight||"")) st.push("font-weight:700");
+      Array.prototype.slice.call(n.attributes).forEach(function(a){ n.removeAttribute(a.name); });
+      for(var k in keep) n.setAttribute(k, keep[k]);
+      if(st.length && /^(SPAN|FONT|TD|TH|B|I|U|DIV|P|LI)$/.test(tag)) n.setAttribute("style", st.join(";").replace(/[^a-zA-Z0-9#:;(),.\-% ]/g,""));
+      if(tag==="FONT"){ var sp=document.createElement("span"); if(n.getAttribute("style")) sp.setAttribute("style", n.getAttribute("style")); while(n.firstChild) sp.appendChild(n.firstChild); n.replaceWith(sp); walk(sp); return; }
+      walk(n);
+    });
+  })(t.content);
+  return t.innerHTML.replace(/(<br>\s*){3,}/g,"<br><br>").replace(/^(\s|<br>|&nbsp;)+|(\s|<br>|&nbsp;)+$/g,"");
+}
+function stripHTML(html){ var t=document.createElement("div"); t.innerHTML=(html||"").replace(/<br\s*\/?>|<\/(div|p|li|tr)>/gi," "); return (t.textContent||"").replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g,"$1").replace(/\s+/g," ").trim(); }
+
+/* ================= lacunas (cloze) ================= */
+var CLOZE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+function clozeOrds(html){ var s={}, m; CLOZE.lastIndex=0; while((m=CLOZE.exec(html||""))) s[+m[1]]=1; return Object.keys(s).map(Number).sort(function(a,b){return a-b;}); }
+function renderCloze(html, ord, reveal){
+  return (html||"").replace(CLOZE, function(_, n, text, hint){
+    n=+n;
+    if(n!==ord) return text;
+    if(reveal) return '<span class="cz">'+text+'</span>';
+    return '<span class="czq">['+(hint ? hint : "…")+']</span>';
+  });
+}
+function isCloze(note){ return clozeOrds(note.front).length>0; }
+
+/* ================= consultas ================= */
+function deckById(id){ for(var i=0;i<db.decks.length;i++) if(db.decks[i].id===id) return db.decks[i]; return null; }
+function noteById(id){ for(var i=0;i<db.notes.length;i++) if(db.notes[i].id===id) return db.notes[i]; return null; }
+function cardById(id){ for(var i=0;i<db.cards.length;i++) if(db.cards[i].id===id) return db.cards[i]; return null; }
+function cardsOf(deckId){ return db.cards.filter(function(c){ return c.deckId===deckId; }); }
+function notesOf(deckId){ return db.notes.filter(function(n){ return n.deckId===deckId; }); }
+function pad(n){ return (n<10?"0":"")+n; }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function startOfToday(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function endOfToday(){ return startOfToday()+DAY-1; }
+function dayDue(n){ var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d.getTime(); }
+function newLeftToday(d){ var used = (d.newLog && d.newLog.date===todayStr()) ? d.newLog.count : 0; return Math.max(0,(d.newPerDay||0)-used); }
+function stats(deckId){
+  var d=deckById(deckId), cs=cardsOf(deckId), eod=endOfToday(), due=0, nw=0;
+  cs.forEach(function(c){ if(c.state==="new") nw++; else if(c.due<=eod) due++; });
+  return {total:cs.length, notes:notesOf(deckId).length, due:due, newAll:nw, newToday:Math.min(nw,newLeftToday(d))};
+}
+function daysToExam(){
+  var e = db.settings.examDate; if(!e) return null;
+  var p = e.split("-"); var d = new Date(+p[0], +p[1]-1, +p[2]); d.setHours(0,0,0,0);
+  return Math.round((d.getTime()-startOfToday())/DAY);
+}
+
+/* ================= agendamento =================
+   Base: SM-2 (Wozniak, 1990). Notas: Errei=1, Errei parcial=2, Acertei parcial=3, Acertei=4, Dominado=5.
+   Errar volta na mesma sessão (reaprendizagem sucessiva, Rawson & Dunlosky).
+   Data da prova: intervalo máximo ≈ 20% do tempo restante (prova a semanas) caindo a ≈ 8% (prova a 1 ano) — Cepeda et al., 2008. */
+function examCap(){
+  var left = daysToExam(); if(left===null || left<=0) return null;
+  var f = left<=30 ? 0.2 : (left>=365 ? 0.08 : 0.2 - 0.12*Math.log(left/30)/Math.log(365/30));
+  return {max: Math.max(1, Math.round(left*f)), left: left};
+}
+function schedule(c, g, preview){
+  var now=Date.now(), x=JSON.parse(JSON.stringify(c));
+  var wasReview = x.state==="review";
+  if(x.state==="new") x.state="learning";
+  if(wasReview && g<=2){
+    x.lapses++; x.ease = Math.max(1.3, x.ease - (g===1?0.2:0.1)); x.state="learning"; x.sr=0; x.iv=0;
+    x.due = now + (g===1?1:10)*MIN; x.reps++; return x;
+  }
+  if(x.state==="learning"){
+    if(g===1){ x.due = now + 1*MIN; }
+    else if(g===2){ x.due = now + 10*MIN; }
+    else {
+      x.state="review"; x.sr = 1;
+      if(g===3){ x.ease=Math.max(1.3,x.ease-0.14); x.iv=1; }
+      else if(g===4){ x.iv=1; }
+      else { x.ease=Math.min(3.5,x.ease+0.1); x.iv=4; }
+    }
+  } else {
+    var iv=x.iv||1;
+    if(g===3){ x.ease=Math.max(1.3,x.ease-0.14); x.iv=Math.max(iv+1, Math.round(iv*1.2)); }
+    else if(g===4){ x.iv = x.sr===1 ? Math.max(6,iv+1) : Math.max(iv+1, Math.round(iv*x.ease)); }
+    else { x.ease=Math.min(3.5,x.ease+0.1); x.iv = x.sr===1 ? Math.max(6, Math.round(iv*x.ease*1.3)) : Math.max(iv+2, Math.round(iv*x.ease*1.3)); }
+    x.sr++;
+  }
+  if(x.state==="review"){
+    if(!preview && x.iv>=4) x.iv = Math.max(1, Math.round(x.iv*(0.95+Math.random()*0.1)));
+    x.iv = Math.min(x.iv, 3650);
+    var cap = examCap();
+    if(cap){ x.iv = Math.min(x.iv, cap.max); }
+    x.due = dayDue(x.iv);
+  }
+  x.reps++;
+  return x;
+}
+function fmtWait(ms){
+  if(ms < 60*MIN) return Math.max(1,Math.round(ms/MIN))+" min";
+  var due=new Date(Date.now()+ms); due.setHours(0,0,0,0);
+  var d=Math.round((due.getTime()-startOfToday())/DAY);
+  if(d<1) return Math.round(ms/(60*MIN))+" h";
+  if(d<31) return d+(d===1?" dia":" dias");
+  if(d<365){ var m=Math.round(d/30); return m+(m===1?" mês":" meses"); }
+  return (d/365).toFixed(1).replace(".",",")+" anos";
+}
+
+/* ================= notas → cards ================= */
+function syncCards(note){
+  var ords = isCloze(note) ? clozeOrds(note.front) : [0];
+  var existing = db.cards.filter(function(c){ return c.noteId===note.id; });
+  existing.forEach(function(c){ if(ords.indexOf(c.ord)<0) db.cards.splice(db.cards.indexOf(c),1); else c.deckId = note.deckId; });
+  ords.forEach(function(o,i){
+    if(!existing.some(function(c){ return c.ord===o; })){
+      var k = newSched(); k.id=uid(); k.noteId=note.id; k.deckId=note.deckId; k.ord=o; k.created=(note.created||Date.now())+i/100;
+      db.cards.push(k);
+    }
+  });
+}
+function addNote(deckId, front, back, star, created, extra){
+  var n = {id:uid(), deckId:deckId, front:front, back:back||"", extra:extra||"", star:!!star, created:created||Date.now()};
+  db.notes.push(n); syncCards(n); return n;
+}
+function deleteNote(id){
+  db.notes = db.notes.filter(function(n){ return n.id!==id; });
+  db.cards = db.cards.filter(function(c){ return c.noteId!==id; });
+}
+function cardHTML(card, reveal){
+  var n = noteById(card.noteId); if(!n) return {front:"",back:""};
+  var ex = n.extra || (isCloze(n) ? n.back : "");
+  if(isCloze(n)) return {front: renderCloze(n.front, card.ord, false), back: renderCloze(n.front, card.ord, true), extra: ex, cloze:true, star:n.star};
+  return {front:n.front, back:n.back, extra: ex, star:n.star};
+}
+
+/* ================= UI básica ================= */
+var state = {view:"home", deckId:null, noteId:null, q:"", returnTo:"deck"};
+var session = null;
+var app = document.getElementById("app"), titleEl=document.getElementById("title"), backBtn=document.getElementById("back"), gearBtn=document.getElementById("gear");
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+var toastTimer;
+function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2400); }
+function setHeader(title, backTo, showGear){ titleEl.textContent=title; backBtn.hidden=!backTo; backBtn.dataset.to=backTo||""; gearBtn.hidden=!showGear; }
+backBtn.addEventListener("click", function(){ go(backBtn.dataset.to); });
+gearBtn.addEventListener("click", function(){ go("prefs"); });
+function go(view, extra){ state.view=view; if(extra) for(var k in extra) state[k]=extra[k]; render(); window.scrollTo(0,0); }
+function render(){
+  var v = state.view;
+  ({home:viewHome, deck:viewDeck, study:viewStudy, edit:viewEdit, import:viewImport, settings:viewSettings, backup:viewBackup, prefs:viewPrefs, ready:viewReady}[v] || viewHome)();
+}
+function isStandalone(){ try{ return navigator.standalone===true || matchMedia("(display-mode: standalone)").matches; }catch(e){ return false; } }
+
+/* ---------- diálogos próprios (funcionam em qualquer navegador) ---------- */
+function ask(msg, opts){
+  opts = opts||{};
+  return new Promise(function(res){
+    var bg=document.createElement("div");
+    bg.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px";
+    bg.innerHTML='<div class="box" style="max-width:420px;width:100%;margin:0"><p style="margin:0 0 12px">'+esc(msg)+'</p>'+
+      (opts.input!==undefined?'<input type="text" id="askin" value="'+esc(opts.input)+'">':'')+
+      '<div class="row"><button class="btn" data-a="0">Cancelar</button><button class="btn '+(opts.danger?'danger':'primary')+'" data-a="1">'+esc(opts.ok||"OK")+'</button></div></div>';
+    document.body.appendChild(bg);
+    var inp = bg.querySelector("#askin"); if(inp){ inp.focus(); inp.select(); }
+    bg.addEventListener("click", function(e){
+      var b=e.target.closest("[data-a]"); if(!b) return;
+      var ok = b.dataset.a==="1"; var v = inp?inp.value:true; bg.remove(); res(ok ? v : null);
+    });
+  });
+}
+
+/* ---------- zoom de imagem ---------- */
+var zoom=document.getElementById("zoom"), zoomx=document.getElementById("zoomx");
+app.addEventListener("click", function(e){
+  var im = e.target.closest(".content img"); if(!im || !im.src) return;
+  e.stopPropagation(); zoom.querySelector("img").src = im.src; zoom.className="on"; zoomx.className="on";
+}, true);
+zoom.addEventListener("click", function(){ zoom.classList.toggle("big"); });
+zoomx.addEventListener("click", function(){ zoom.className=""; zoomx.className=""; });
+
+/* ================= telas ================= */
+function viewHome(){
+  setHeader("Flashcards", null, true);
+  var h="", left=daysToExam();
+  if(left!==null && left>=0) h += '<div class="exam"><b>'+left+'</b><span>'+(left===1?"dia":"dias")+' para a prova</span></div>';
+  h += '<div class="list">';
+  if(!db.decks.length) h += '<p class="muted center">Nenhum baralho ainda.</p>';
+  db.decks.forEach(function(d){
+    var s=stats(d.id);
+    h += '<button class="deck" data-act="open" data-id="'+d.id+'"><div class="deck-name">'+esc(d.name)+'</div><div class="deck-meta">'+
+      '<span class="pill due">'+s.due+' para revisar</span><span class="pill new">'+s.newToday+' novos</span><span class="muted">'+s.total+' cards</span></div></button>';
+  });
+  h += '</div><div class="row"><button class="btn primary" data-act="ready">Baralhos prontos</button><button class="btn" data-act="newdeck">+ Novo baralho</button></div>'+
+       '<div class="row"><button class="btn" data-act="backup">Backup</button></div>';
+  if(db.cards.length>10 && (!db.lastBackup || Date.now()-db.lastBackup>7*DAY))
+    h += '<div class="note">💾 Faz mais de uma semana sem backup. Toque em <b>Backup</b> para guardar seu progresso.</div>';
+  if(!isStandalone())
+    h += '<div class="note">📱 <b>Para usar sem internet no iPhone:</b> abra este endereço no Safari, toque em Compartilhar → <b>Adicionar à Tela de Início</b> e use sempre pelo ícone.</div>';
+  app.innerHTML=h;
+}
+
+function viewDeck(){
+  var d=deckById(state.deckId); if(!d) return go("home");
+  setHeader(d.name,"home");
+  var s=stats(d.id), n=s.due+s.newToday;
+  app.innerHTML='<div class="stats"><div><b>'+s.due+'</b><span>para revisar</span></div><div><b>'+s.newToday+'</b><span>novos hoje</span></div><div><b>'+s.total+'</b><span>cards</span></div></div>'+
+    '<button class="btn primary big" data-act="study" '+(n?'':'disabled')+'>'+(n?'Estudar ('+n+')':'Nada para hoje 🎉')+'</button>'+
+    '<div class="row"><button class="btn" data-act="add">+ Card</button><button class="btn" data-act="import">Importar</button><button class="btn" data-act="settings">Ajustes</button></div>'+
+    (s.total ? '<input class="search" id="search" type="search" placeholder="Buscar nos cards" value="'+esc(state.q)+'"><div id="cardlist"></div>'
+             : '<p class="muted center">Baralho vazio. Toque em <b>+ Card</b> ou <b>Importar</b>.</p>');
+  var se=document.getElementById("search");
+  if(se){ se.addEventListener("input",function(){ state.q=se.value; renderCardList(); }); renderCardList(); }
+}
+function renderCardList(){
+  var box=document.getElementById("cardlist"); if(!box) return;
+  var q=state.q.trim().toLowerCase(), now=Date.now(), eod=endOfToday();
+  var ns=notesOf(state.deckId).filter(function(n){ return !q || (stripHTML(n.front)+" "+stripHTML(n.back)+" "+stripHTML(n.extra||"")).toLowerCase().indexOf(q)>=0; });
+  var h='';
+  ns.slice(0,300).forEach(function(n){
+    var cs=db.cards.filter(function(c){ return c.noteId===n.id; });
+    var st = cs.every(function(c){return c.state==="new";}) ? "novo" :
+      (cs.some(function(c){return c.state!=="new" && c.due<=eod;}) ? "para hoje" : "volta em "+fmtWait(Math.min.apply(null,cs.filter(function(c){return c.state!=="new";}).map(function(c){return c.due;}))-now));
+    var tags = (n.star?"⭐ ":"")+(isCloze(n)?"lacuna · ":"")+(/<img/.test(n.front+n.back)?"🖼️ ":"")+(/<table/.test(n.front+n.back)?"📊 ":"");
+    h+='<button class="citem" data-act="edit" data-id="'+n.id+'"><div class="q">'+esc(stripHTML(n.front)||"(imagem)")+'</div><div class="s">'+tags+st+(cs.length>1?' · '+cs.length+' cards':'')+'</div></button>';
+  });
+  if(!ns.length) h='<div class="citem muted">Nada encontrado.</div>';
+  box.innerHTML='<div class="cards">'+h+'</div>'+(ns.length>300?'<p class="muted small center">Mostrando 300 de '+ns.length+'. Use a busca.</p>':'');
+}
+
+function expHTML(x){ return (x && (stripHTML(x) || /<img|<table/.test(x))) ? '<div class="exp"><div class="exp-l">Explicação</div>'+x+'</div>' : ""; }
+function startSession(){
+  var d=deckById(state.deckId), eod=endOfToday(), cs=cardsOf(d.id);
+  var due=cs.filter(function(c){ return c.state!=="new" && c.due<=eod; }).sort(function(a,b){ return a.due-b.due; });
+  var pri=function(c){ var n=noteById(c.noteId); return n&&n.star?0:1; };
+  var nw=cs.filter(function(c){ return c.state==="new"; }).sort(function(a,b){ return pri(a)-pri(b) || a.created-b.created; });
+  // irmãos de lacuna não aparecem no mesmo dia (evita "cola" de um para o outro)
+  var seen={}, pick=[];
+  nw.forEach(function(c){ if(pick.length>=newLeftToday(d)) return; if(seen[c.noteId]) return; seen[c.noteId]=1; pick.push(c); });
+  var q=[], i=0, j=0;
+  while(i<due.length || j<pick.length){ for(var k=0;k<3&&i<due.length;k++) q.push(due[i++].id); if(j<pick.length) q.push(pick[j++].id); }
+  session={queue:q, showBack:false, done:0};
+}
+function viewStudy(){
+  var d=deckById(state.deckId); if(!d) return go("home");
+  setHeader(d.name,"deck");
+  session.queue=session.queue.filter(function(id){ return cardById(id); });
+  if(!session.queue.length){
+    app.innerHTML='<div class="done"><div class="emoji">✅</div><h2>Fim por hoje</h2><p class="muted">'+session.done+' respostas nesta sessão.</p><button class="btn primary" data-act="open" data-id="'+d.id+'">Voltar ao baralho</button></div>';
+    return;
+  }
+  var c=cardById(session.queue[0]), ch=cardHTML(c), n=0,l=0,r=0;
+  session.queue.forEach(function(id){ var x=cardById(id); if(x.state==="new") n++; else if(x.state==="learning") l++; else r++; });
+  var h='<div class="counter"><span class="n">'+n+' novos</span> · <span class="l">'+l+' aprendendo</span> · <span class="r">'+r+' revisão</span></div>'+
+    '<div class="flash content" data-act="flip">'+(ch.star?'<div class="star">⭐ Mais cobrado</div>':'');
+  if(!session.showBack) h+='<div class="front">'+ch.front+'</div>';
+  else if(ch.cloze) h+='<div class="back">'+ch.back+'</div>'+expHTML(ch.extra);
+  else h+='<div class="front">'+ch.front+'</div><hr><div class="back ans">'+ch.back+'</div>'+expHTML(ch.extra);
+  h+='</div>';
+  if(!session.showBack) h+='<button class="btn primary big" style="margin-top:14px" data-act="flip">Mostrar resposta</button>';
+  else {
+    var now=Date.now(); h+='<div class="grades">';
+    for(var g=1; g<=5; g++){ var x=schedule(c,g,true); h+='<button class="grade k'+g+'" data-act="grade" data-g="'+g+'">'+GRADES[g-1]+'<small>'+fmtWait(x.due-now)+'</small></button>'; }
+    h+='</div><div class="row"><button class="btn" data-act="editcur">Editar este card</button></div>';
+  }
+  app.innerHTML=h; hydrate(app);
+}
+function answer(g){
+  var c=cardById(session.queue[0]); if(!c) return;
+  var d=deckById(c.deckId);
+  if(c.state==="new"){ var t=todayStr(); if(!d.newLog||d.newLog.date!==t) d.newLog={date:t,count:0}; d.newLog.count++; }
+  var x=schedule(c,g,false); db.cards[db.cards.indexOf(c)]=x; save();
+  session.queue.shift();
+  if(x.state==="learning" && x.due<=endOfToday()){
+    // volta depois de alguns outros cards (nunca logo em seguida, se houver outros)
+    var pos = Math.min(session.queue.length, g===1?3:6); session.queue.splice(pos,0,x.id);
+  }
+  session.done++; session.showBack=false; render();
+}
+
+/* ---------- editor (estilo Anki) ---------- */
+function toolbar(id){
+  return '<div class="tb" data-for="'+id+'">'+
+    '<button type="button" data-cmd="bold" title="Negrito"><b>B</b></button>'+
+    '<button type="button" data-cmd="italic" title="Itálico"><i>I</i></button>'+
+    '<button type="button" data-cmd="underline" title="Sublinhado"><u>U</u></button>'+
+    '<button type="button" data-cmd="red" title="Texto vermelho" style="color:#c0392b">A</button>'+
+    '<button type="button" data-cmd="blue" title="Texto azul" style="color:#1f5fa8">A</button>'+
+    '<button type="button" data-cmd="mark" title="Marca-texto" style="background:#fff3a0;color:#111">ab</button>'+
+    '<button type="button" data-cmd="list" title="Lista">• Lista</button>'+
+    '<button type="button" data-cmd="table" title="Tabela">Tabela</button>'+
+    '<button type="button" data-cmd="image" title="Imagem">🖼️ Imagem</button>'+
+    (id==="ef"?'<button type="button" data-cmd="cloze" title="Transformar a seleção em lacuna">[…] Lacuna</button>':'')+
+    '<button type="button" data-cmd="clear" title="Limpar formatação">⌫ Formato</button>'+
+  '</div>';
+}
+function edHTML(html){ return (html||"").replace(/<img data-media="([^"]+)">/g,'<img data-media="$1">'); }
+function viewEdit(){
+  var d=deckById(state.deckId); if(!d) return go("home");
+  var n=state.noteId?noteById(state.noteId):null;
+  setHeader(n?"Editar card":"Novo card", state.returnTo||"deck");
+  app.innerHTML=
+    '<label class="lb">Frente</label>'+toolbar("ef")+
+    '<div class="ed content" id="ef" contenteditable="true" data-ph="Pergunta… (para lacuna, selecione o trecho e toque em […] Lacuna)">'+edHTML(n?n.front:"")+'</div>'+
+    '<p class="hint">Dica: dá para colar prints, imagens e tabelas direto aqui.</p>'+
+    '<div id="bwrap"><label class="lb">Resposta <span class="muted small">(aparece em negrito e caixa alta)</span></label>'+toolbar("eb")+
+    '<div class="ed content" id="eb" contenteditable="true" data-ph="Resposta curta…">'+edHTML(n?(isCloze(n)?"":n.back):"")+'</div></div>'+
+    '<label class="lb">Explicação <span class="muted small">(opcional, aparece embaixo da resposta)</span></label>'+toolbar("ex")+
+    '<div class="ed content" id="ex" contenteditable="true" data-ph="Por que essa é a resposta, detalhes, tabela, figura…">'+edHTML(n?(n.extra||(isCloze(n)?n.back:"")):"")+'</div>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin:6px 0 14px"><input type="checkbox" id="star" '+(n&&n.star?'checked':'')+' style="width:22px;height:22px"> ⭐ Mais cobrado (entra primeiro)</label>'+
+    '<div class="row"><button class="btn primary" data-act="savenote">Salvar</button>'+(n?'<button class="btn danger" data-act="delnote">Excluir</button>':'')+'</div>'+
+    (n?'<div class="row"><button class="btn" data-act="resetnote">Recomeçar do zero</button></div>':'<p class="hint">Depois de salvar, o formulário fica limpo para o próximo card.</p>')+
+    '<input type="file" id="imgpick" accept="image/*" hidden>';
+  hydrate(app);
+  var ef=document.getElementById("ef"), eb=document.getElementById("eb"), ex=document.getElementById("ex");
+  var updLabel=function(){ document.getElementById("bwrap").hidden = /\{\{c\d+::/.test(ef.innerHTML); };
+  updLabel(); ef.addEventListener("input", updLabel);
+  [ef,eb,ex].forEach(function(ed){ ed.addEventListener("paste", onPaste); ed.addEventListener("focus", function(){ lastEd=ed; }); });
+  lastEd = ef;
+  if(!n) ef.focus();
+}
+var lastEd=null, savedRange=null;
+document.addEventListener("selectionchange", function(){
+  var s=window.getSelection(); if(!s.rangeCount) return;
+  var r=s.getRangeAt(0), el=r.commonAncestorContainer; el = el.nodeType===1?el:el.parentNode;
+  var ed = el && el.closest && el.closest(".ed"); if(ed){ lastEd=ed; savedRange=r.cloneRange(); }
+});
+function restoreSel(ed){
+  ed.focus();
+  if(savedRange && ed.contains(savedRange.commonAncestorContainer)){ var s=window.getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
+}
+function insertHTMLAt(ed, html){ restoreSel(ed); document.execCommand("insertHTML", false, html); }
+function onPaste(e){
+  var cd=e.clipboardData; if(!cd) return;
+  var ed=e.currentTarget;
+  var files=Array.prototype.slice.call(cd.files||[]).filter(function(f){ return /^image\//.test(f.type); });
+  if(files.length){ e.preventDefault(); files.forEach(function(f){ storeImage(f).then(function(nm){ insertHTMLAt(ed,'<img data-media="'+nm+'">'); hydrate(ed); }); }); return; }
+  var html=cd.getData("text/html");
+  if(html){
+    e.preventDefault();
+    var t=document.createElement("template"); t.innerHTML=html;
+    var imgs=t.content.querySelectorAll("img"), pending=[];
+    Array.prototype.forEach.call(imgs, function(im){
+      var src=im.getAttribute("src")||"";
+      if(/^data:image\//.test(src)){ var b=dataURLtoBlob(src); if(b) pending.push(storeImage(b).then(function(nm){ im.setAttribute("data-media",nm); })); }
+      else im.remove();
+    });
+    Promise.all(pending).then(function(){ document.execCommand("insertHTML", false, sanitize(t.innerHTML)); hydrate(ed); });
+    return;
+  }
+}
+app.addEventListener("mousedown", function(e){ if(e.target.closest(".tb button")) e.preventDefault(); });
+app.addEventListener("click", function(e){
+  var b=e.target.closest(".tb button"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  var ed=document.getElementById(b.parentNode.dataset.for), cmd=b.dataset.cmd;
+  restoreSel(ed);
+  if(cmd==="bold"||cmd==="italic"||cmd==="underline") document.execCommand(cmd);
+  else if(cmd==="red") document.execCommand("foreColor",false,"#c0392b");
+  else if(cmd==="blue") document.execCommand("foreColor",false,"#1f5fa8");
+  else if(cmd==="mark"){ if(!document.execCommand("hiliteColor",false,"#fff3a0")) document.execCommand("backColor",false,"#fff3a0"); }
+  else if(cmd==="list") document.execCommand("insertUnorderedList");
+  else if(cmd==="clear") document.execCommand("removeFormat");
+  else if(cmd==="table"){
+    var row=function(tag){ return '<tr><'+tag+'>&nbsp;</'+tag+'><'+tag+'>&nbsp;</'+tag+'><'+tag+'>&nbsp;</'+tag+'></tr>'; };
+    document.execCommand("insertHTML",false,'<table><tbody>'+row("th")+row("td")+row("td")+'</tbody></table><br>');
+  }
+  else if(cmd==="image"){
+    var p=document.getElementById("imgpick"); p.value=""; p.onchange=function(){
+      var f=p.files&&p.files[0]; if(!f) return;
+      storeImage(f).then(function(nm){ insertHTMLAt(ed,'<img data-media="'+nm+'">'); hydrate(ed); }).catch(function(){ toast("Não consegui abrir essa imagem."); });
+    }; p.click();
+  }
+  else if(cmd==="cloze"){
+    var sel=window.getSelection(), txt=sel.toString();
+    if(!txt){ toast("Selecione o trecho que vai virar lacuna."); return; }
+    var ords=clozeOrds(ed.innerHTML), next=(ords.length?Math.max.apply(null,ords):0)+1;
+    var frag=sel.getRangeAt(0).cloneContents(), div=document.createElement("div"); div.appendChild(frag);
+    document.execCommand("insertHTML",false,"{{c"+next+"::"+div.innerHTML+"}}");
+    ed.dispatchEvent(new Event("input"));
+  }
+});
+
+/* ---------- importação de texto/planilha ---------- */
+function viewImport(){
+  var d=deckById(state.deckId); if(!d) return go("home");
+  setHeader("Importar cards","deck");
+  app.innerHTML=
+    '<div class="box"><h3>Como fazer</h3><p class="small muted" style="margin:0">Cole um card por linha: <b>pergunta ; resposta ; explicação</b> (a explicação é opcional) — exemplo: <i>Capital da França ; Paris ; É a maior cidade do país</i>.<br><br>'+
+    'Também dá para copiar duas colunas de uma planilha e colar aqui, ou escolher um arquivo .csv / .txt (inclusive exportado do Anki como texto). Para lacuna, use <i>{{c1::trecho}}</i> na pergunta.</p></div>'+
+    '<textarea id="imp" rows="9" placeholder="Pergunta ; Resposta"></textarea>'+
+    '<div class="row"><label class="btn" style="text-align:center">Escolher arquivo<input id="impfile" type="file" accept=".csv,.txt,.tsv,text/plain,text/csv" hidden></label></div>'+
+    '<label class="lb" for="sep">Separador</label><select id="sep"><option value="auto">Automático</option><option value=";">Ponto e vírgula ( ; )</option>'+
+    '<option value="\t">Tabulação (copiado de planilha)</option><option value=",">Vírgula ( , )</option><option value="|">Barra ( | )</option></select>'+
+    '<p id="prev" class="muted small"></p><button class="btn primary big" data-act="doimport">Importar</button>';
+  var ta=document.getElementById("imp"), sel=document.getElementById("sep"), fi=document.getElementById("impfile");
+  function upd(){ var r=parseImport(ta.value, sel.value); document.getElementById("prev").textContent = ta.value.trim() ? (r.length+" card(s) reconhecido(s)"+(r.length?" — primeiro: “"+stripHTML(r[0][0]).slice(0,60)+"”":"")) : ""; }
+  ta.addEventListener("input",upd); sel.addEventListener("change",upd);
+  fi.addEventListener("change",function(){ var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ta.value=String(rd.result).replace(/^\uFEFF/,""); upd(); }; rd.readAsText(f); });
+}
+function parseDelimited(text, delim){
+  var rows=[],row=[],f="",q=false,i=0,ch;
+  while(i<text.length){ ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){f+='"';i+=2;continue;} q=false;i++;continue;} f+=ch;i++;continue; }
+    if(ch==='"'&&f.trim()===""){q=true;f="";i++;continue;}
+    if(ch===delim){row.push(f);f="";i++;continue;}
+    if(ch==="\r"){i++;continue;}
+    if(ch==="\n"){row.push(f);rows.push(row);row=[];f="";i++;continue;}
+    f+=ch;i++;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+function cellToHTML(s){ s=(s||"").trim(); if(/<[a-z\/][^>]*>/i.test(s)) return sanitize(s.replace(/<img[^>]*>/gi,"")); return textToHTML(s); }
+function parseImport(text, sep){
+  text=(text||"").replace(/^\uFEFF/,""); if(!text.trim()) return [];
+  if(sep==="auto"){ sep = text.indexOf("\t")>=0?"\t":(text.indexOf(";")>=0?";":(text.indexOf("|")>=0?"|":",")); }
+  var out=[];
+  parseDelimited(text,sep).forEach(function(r){
+    if(r.length<1) return;
+    var a=(r[0]||"").trim(); if(!a || /^#(separator|html|columns|notetype|deck|tags)/i.test(a)) return;
+    var b = r[1]||"", x = r.slice(2).join(sep===","?", ":" ");
+    var cz = /\{\{c\d+::/.test(a);
+    if(cz && !x.trim()){ x=b; b=""; }
+    if(!cz && !b.trim()) return;
+    out.push([cellToHTML(a), cellToHTML(b), cellToHTML(x)]);
+  });
+  return out;
+}
+
+/* ---------- ajustes do baralho ---------- */
+function viewSettings(){
+  var d=deckById(state.deckId); if(!d) return go("home");
+  setHeader("Ajustes do baralho","deck");
+  app.innerHTML='<label class="lb" for="nm">Nome do baralho</label><input id="nm" type="text" value="'+esc(d.name)+'">'+
+    '<label class="lb" for="np">Cards novos por dia</label><input id="np" type="number" min="0" max="999" inputmode="numeric" value="'+(d.newPerDay||0)+'">'+
+    '<p class="hint">Quantos cards nunca vistos entram por dia. As revisões não têm limite.</p>'+
+    '<button class="btn primary big" data-act="savesettings">Salvar</button>'+
+    '<div class="box"><h3>Outras opções</h3><div class="row"><button class="btn" data-act="resetdeck">Zerar progresso</button><button class="btn danger" data-act="deldeck">Excluir baralho</button></div></div>';
+}
+
+/* ---------- ajustes gerais (data da prova) ---------- */
+function viewPrefs(){
+  setHeader("Ajustes","home");
+  var cap=examCap();
+  app.innerHTML='<div class="box"><h3>Data da prova</h3>'+
+    '<p class="small muted">Com a data preenchida, nenhum card fica marcado para depois da prova: o intervalo máximo fica em torno de 20% do tempo que falta (prova a poucas semanas) e diminui quando ela está longe, como no estudo de Cepeda e colegas (2008).</p>'+
+    '<input type="date" id="exd" value="'+esc(db.settings.examDate||"")+'">'+
+    (cap?'<p class="small">Hoje: faltam <b>'+cap.left+'</b> dias → intervalo máximo de <b>'+cap.max+'</b> '+(cap.max===1?'dia':'dias')+'.</p>':'')+
+    '<div class="row"><button class="btn primary" data-act="saveexam">Salvar data</button><button class="btn" data-act="clearexam">Apagar data</button></div></div>'+
+    '<div class="box"><h3>Como os botões funcionam</h3><div class="small">'+
+    '<p><b style="color:var(--g1)">Errei</b>: volta em ~1 min, na mesma sessão.<br><b style="color:var(--g2)">Errei parcial</b>: volta em ~10 min.<br>'+
+    '<b style="color:var(--g3)">Acertei parcial</b>: card novo volta em 1 dia; em revisão, intervalo × 1,2.<br>'+
+    '<b style="color:var(--g4)">Acertei</b>: 1 dia → 6 dias → depois multiplica pelo fator do card (~2,5).<br>'+
+    '<b style="color:var(--g5)">Dominado</b>: card novo volta em 4 dias; em revisão, intervalo × fator × 1,3.</p>'+
+    '<p class="muted">Base: algoritmo SM-2 (Wozniak, 1990), reaprendizagem sucessiva (Rawson &amp; Dunlosky) e efeito do espaçamento (Cepeda et al., 2008; Latimier et al., 2021).</p></div></div>';
+}
+
+/* ---------- baralhos prontos ---------- */
+var readyList=null;
+function viewReady(){
+  setHeader("Baralhos prontos","home");
+  app.innerHTML='<p class="muted">Carregando a lista…</p>';
+  fetch("decks/index.json",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(list){
+    readyList=list.decks||[]; drawReady();
+  }).catch(function(){
+    app.innerHTML='<div class="box"><h3>Sem conexão</h3><p class="small muted">A lista de baralhos prontos precisa de internet. Os baralhos que você já adicionou continuam funcionando offline.</p></div>'+readyFileBox();
+  });
+}
+function readyFileBox(){ return '<div class="box"><h3>Tenho um arquivo de baralho</h3><p class="small muted">Se você recebeu um arquivo de baralho (.json), escolha aqui.</p><label class="btn" style="display:block;text-align:center">Escolher arquivo<input id="packfile" type="file" accept=".json,application/json" hidden></label></div>'; }
+function drawReady(){
+  var h='<p class="small muted">Feitos a partir das suas apostilas. Toque para adicionar; depois disso funcionam sem internet.</p><div class="list">';
+  readyList.forEach(function(p,i){
+    var have=db.decks.some(function(d){ return d.sourceId===p.id; });
+    h+='<div class="deck"><div class="deck-name">'+esc(p.name)+'</div><div class="deck-meta"><span class="muted">'+esc(p.cards||"")+' cards</span>'+(p.version?'<span class="muted">versão '+esc(p.version)+'</span>':'')+'</div>'+
+      '<div class="row" style="margin-bottom:0"><button class="btn '+(have?'':'primary')+'" data-act="getpack" data-i="'+i+'">'+(have?'Atualizar conteúdo':'Adicionar')+'</button></div></div>';
+  });
+  h+='</div>'+readyFileBox();
+  app.innerHTML=h; bindPackFile();
+}
+function bindPackFile(){
+  var fi=document.getElementById("packfile"); if(!fi) return;
+  fi.addEventListener("change",function(){ var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ try{ installPack(JSON.parse(rd.result)); }catch(e){ toast("Arquivo inválido."); } }; rd.readAsText(f); });
+}
+function installPack(p){
+  if(!p || p.format!=="flashcards-deck" || !Array.isArray(p.notes)){ toast("Esse arquivo não é um baralho."); return Promise.resolve(); }
+  var pre = (p.id||uid()).replace(/[^a-z0-9-]/gi,"")+"-";
+  var media = p.media||{}, jobs=[];
+  Object.keys(media).forEach(function(k){ var b=dataURLtoBlob(media[k]); if(b) jobs.push(idbPut("media", pre+k, b)); });
+  return Promise.all(jobs).then(function(){
+    var fix=function(h){ return sanitize((h||"").replace(/src="media:([^"]+)"/g, function(_,f){ return 'data-media="'+pre+f+'"'; })); };
+    var d=db.decks.filter(function(x){ return x.sourceId && x.sourceId===p.id; })[0], added=0, updated=0;
+    if(!d){ d={id:uid(), name:p.name, created:Date.now(), newPerDay:p.newPerDay||20, newLog:{date:"",count:0}, sourceId:p.id}; db.decks.push(d); }
+    var t=Date.now();
+    p.notes.forEach(function(x,i){
+      var key=x.key||String(i), f=fix(x.front), b=fix(x.back), e=fix(x.extra);
+      var n=db.notes.filter(function(nn){ return nn.deckId===d.id && nn.key===key; })[0];
+      if(n){ if(n.front!==f||n.back!==b||(n.extra||"")!==e||n.star!==!!x.star){ n.front=f; n.back=b; n.extra=e; n.star=!!x.star; syncCards(n); updated++; } }
+      else { n=addNote(d.id,f,b,x.star,t+i,e); n.key=key; added++; }
+    });
+    d.version=p.version||"";
+    save(true);
+    var nc=cardsOf(d.id).length;
+    toast(added?"Baralho adicionado: "+nc+" cards":(updated?updated+" cards atualizados":"Já estava atualizado"));
+    go("deck",{deckId:d.id,q:""});
+  });
+}
+
+/* ---------- backup ---------- */
+function viewBackup(){
+  setHeader("Backup","home");
+  var last=db.lastBackup?new Date(db.lastBackup).toLocaleDateString("pt-BR"):"nunca";
+  app.innerHTML='<div class="box"><h3>Salvar backup</h3><p class="small muted">Guarda baralhos, cards, imagens e progresso num arquivo. No iPhone, escolha <b>Salvar em Arquivos</b> (de preferência no iCloud Drive).</p>'+
+    '<p class="small">Último backup: <b>'+last+'</b> · '+db.cards.length+' cards</p><button class="btn primary big" data-act="export">Salvar backup</button></div>'+
+    '<div class="box"><h3>Restaurar backup</h3><p class="small muted">Substitui tudo o que está aqui pelo conteúdo do arquivo.</p>'+
+    '<label class="btn" style="display:block;text-align:center">Escolher arquivo de backup<input id="bkfile" type="file" accept=".json,application/json" hidden></label></div>';
+  var fi=document.getElementById("bkfile");
+  fi.addEventListener("change",function(){
+    var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){
+      var data; try{ data=JSON.parse(rd.result); }catch(e){}
+      if(data && data.format==="flashcards-deck"){ installPack(data); return; }
+      var o = data && (data.db || data);
+      if(!o || !Array.isArray(o.decks) || !Array.isArray(o.cards)){ toast("Esse arquivo não é um backup válido."); fi.value=""; return; }
+      ask("Restaurar este backup? Isso substitui todos os baralhos e o progresso atuais.",{ok:"Restaurar",danger:true}).then(function(ok){
+        if(!ok){ fi.value=""; return; }
+        var jobs=[];
+        if(!o.notes){ // backup da versão 1
+          try{ localStorage.setItem("flashcards-db-v1", JSON.stringify(o)); }catch(e){}
+          o = migrateV1() || o;
+        }
+        Object.keys(data.media||{}).forEach(function(k){ var b=dataURLtoBlob(data.media[k]); if(b) jobs.push(idbPut("media",k,b)); });
+        Promise.all(jobs).then(function(){ o.settings=o.settings||{examDate:""}; db=o; save(true); toast("Backup restaurado."); go("home"); });
+      });
+    };
+    rd.readAsText(f);
+  });
+}
+function exportBackup(){
+  toast("Preparando o backup…");
+  var used={}; db.notes.forEach(function(n){ (n.front+n.back+(n.extra||"")).replace(/data-media="([^"]+)"/g,function(_,m){ used[m]=1; }); });
+  var names=Object.keys(used), media={};
+  Promise.all(names.map(function(nm){ return idbGet("media",nm).then(function(b){ if(b) return blobToDataURL(b).then(function(u){ media[nm]=u; }); }); })).then(function(){
+    var name="flashcards-backup-"+todayStr()+".json";
+    var blob=new Blob([JSON.stringify({format:"flashcards-backup", version:2, db:db, media:media})],{type:"application/json"});
+    var done=function(){ db.lastBackup=Date.now(); save(true); render(); toast("Backup gerado."); };
+    try{
+      var file=new File([blob],name,{type:"application/json"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:"Backup Flashcards"}).then(done).catch(function(e){ if(!e||e.name!=="AbortError") download(blob,name,done); }); return;
+      }
+    }catch(e){}
+    download(blob,name,done);
+  });
+}
+function download(blob,name,cb){
+  try{ var url=URL.createObjectURL(blob), a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},4000); cb(); }
+  catch(e){ toast("Não foi possível gerar o arquivo neste navegador."); }
+}
+
+/* ================= ações ================= */
+var actions={
+  open:function(ds){ state.q=""; go("deck",{deckId:ds.id}); },
+  ready:function(){ go("ready"); },
+  getpack:function(ds){
+    var p=readyList[+ds.i]; toast("Baixando…");
+    fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(installPack).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
+  },
+  newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0}}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
+  backup:function(){ go("backup"); },
+  study:function(){ startSession(); go("study"); },
+  add:function(){ go("edit",{noteId:null,returnTo:"deck"}); },
+  edit:function(ds){ go("edit",{noteId:ds.id,returnTo:"deck"}); },
+  editcur:function(){ var c=cardById(session.queue[0]); go("edit",{noteId:c.noteId,returnTo:"study"}); },
+  import:function(){ go("import"); },
+  settings:function(){ go("settings"); },
+  flip:function(){ if(!session.showBack){ session.showBack=true; render(); } },
+  grade:function(ds){ answer(+ds.g); },
+  savenote:function(){
+    var f=sanitize(document.getElementById("ef").innerHTML), b=sanitize(document.getElementById("eb").innerHTML), x=sanitize(document.getElementById("ex").innerHTML), star=document.getElementById("star").checked;
+    var cloze=/\{\{c\d+::/.test(f); if(cloze) b="";
+    if(!stripHTML(f) && f.indexOf("<img")<0){ toast("Preencha a frente."); return; }
+    if(!cloze && !stripHTML(b) && !/<img|<table/.test(b)){ toast("Preencha a resposta (ou crie uma lacuna na frente)."); return; }
+    if(state.noteId){ var n=noteById(state.noteId); n.front=f; n.back=b; n.extra=x; n.star=star; syncCards(n); save(); toast("Card salvo."); go(state.returnTo||"deck"); }
+    else { addNote(state.deckId,f,b,star,null,x); save(); toast(cloze?clozeOrds(f).length+" card(s) de lacuna criado(s).":"Card adicionado."); viewEdit(); }
+  },
+  delnote:function(){ ask("Excluir este card?",{ok:"Excluir",danger:true}).then(function(ok){ if(!ok) return; deleteNote(state.noteId); save(); toast("Card excluído."); go(state.returnTo==="study"?"study":"deck"); }); },
+  resetnote:function(){ ask("Recomeçar este card como se nunca tivesse sido estudado?",{ok:"Recomeçar"}).then(function(ok){ if(!ok) return;
+    db.cards.forEach(function(c){ if(c.noteId===state.noteId){ var s=newSched(); for(var k in s) c[k]=s[k]; } }); save(); toast("Card recomeçado."); go("deck"); }); },
+  doimport:function(){
+    var r=parseImport(document.getElementById("imp").value, document.getElementById("sep").value);
+    if(!r.length){ toast("Nenhum card reconhecido. Confira o separador."); return; }
+    var t=Date.now(); r.forEach(function(x,i){ addNote(state.deckId,x[0],x[1],false,t+i,x[2]); }); save(); toast(r.length+" card(s) importado(s)."); go("deck");
+  },
+  savesettings:function(){ var d=deckById(state.deckId), nm=document.getElementById("nm").value.trim(), np=parseInt(document.getElementById("np").value,10);
+    if(nm) d.name=nm; if(!isNaN(np)&&np>=0) d.newPerDay=Math.min(np,999); save(); toast("Ajustes salvos."); go("deck"); },
+  resetdeck:function(){ ask("Zerar o progresso de todos os cards deste baralho? Os cards continuam, mas voltam a ser novos.",{ok:"Zerar",danger:true}).then(function(ok){ if(!ok) return;
+    db.cards.forEach(function(c){ if(c.deckId===state.deckId){ var s=newSched(); for(var k in s) c[k]=s[k]; } }); deckById(state.deckId).newLog={date:"",count:0}; save(); toast("Progresso zerado."); go("deck"); }); },
+  deldeck:function(){ var d=deckById(state.deckId); ask("Excluir o baralho “"+d.name+"” e todos os seus cards? Não dá para desfazer.",{ok:"Excluir",danger:true}).then(function(ok){ if(!ok) return;
+    db.decks=db.decks.filter(function(x){return x.id!==d.id;}); db.notes=db.notes.filter(function(n){return n.deckId!==d.id;}); db.cards=db.cards.filter(function(c){return c.deckId!==d.id;}); save(); toast("Baralho excluído."); go("home"); }); },
+  saveexam:function(){ db.settings.examDate=document.getElementById("exd").value||""; reschedToExam(); save(); toast(db.settings.examDate?"Data da prova salva.":"Data apagada."); render(); },
+  clearexam:function(){ db.settings.examDate=""; save(); toast("Data apagada."); render(); },
+  export:function(){ exportBackup(); }
+};
+function reschedToExam(){
+  var cap=examCap(); if(!cap) return;
+  var lim=dayDue(cap.max);
+  db.cards.forEach(function(c){ if(c.state==="review" && c.due>lim){ c.due=lim; c.iv=Math.min(c.iv,cap.max); } });
+}
+app.addEventListener("click",function(e){
+  if(e.target.closest(".tb")) return;
+  var b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
+  var fn=actions[b.dataset.act]; if(fn) fn(b.dataset,b);
+});
+document.addEventListener("keydown",function(e){
+  if(state.view!=="study"||!session||!session.queue.length) return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName)) return;
+  if(!session.showBack&&(e.key===" "||e.key==="Enter")){ e.preventDefault(); actions.flip(); }
+  else if(session.showBack&&/^[1-5]$/.test(e.key)) answer(+e.key);
+});
+
+/* ================= início ================= */
+openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
+  if(!saved){ try{ var ls=localStorage.getItem("flashcards-db-v2"); if(ls) saved=JSON.parse(ls); }catch(e){} }
+  db = saved || migrateV1() || emptyDB();
+  db.settings = db.settings || {examDate:""};
+  if(!saved) save(true);
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  render();
+  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};}};
+});
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
+  window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+})();
+</script>
+</body>
+</html>
