@@ -2749,7 +2749,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="12 (20/12/2026)";
+var APP_VERSION="13 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3336,7 +3336,9 @@ function syncNow(manual){
 }
 function scheduleSync(ms){ if(!syncCfg()) return; clearTimeout(syncTimer); syncTimer=setTimeout(function(){ syncNow(false); }, ms==null?20000:ms); }
 function connectSync(token){
-  token=(token||"").trim(); if(!token){ toast("Cole a chave do GitHub."); return; }
+  token=(token||"").replace(/\s+/g,""); if(!token){ toast("Cole a chave do GitHub."); return; }
+  if(/^github_pat_/.test(token)){ toast("Essa chave é do tipo fine-grained, que não acessa o Gist. Crie uma do tipo classic (começa com ghp_)."); return; }
+  if(!/^gh[po]_/.test(token)){ toast("A chave deve começar com ghp_. Confira se copiou inteira."); return; }
   toast("Conectando…");
   gh("/gists?per_page=100",null,token).then(function(list){
     var g=(list||[]).filter(function(x){ return x.files && x.files[SYNC_FILE]; })[0];
@@ -3346,7 +3348,7 @@ function connectSync(token){
     setSyncCfg({token:token,gist:g.id});
     return idbDel("kv","syncBase");
   }).then(function(){ toast("Conectado. Sincronizando…"); return syncNow(true); })
-  .catch(function(e){ toast(e&&(e.status===401||e.status===403)?"Chave recusada pelo GitHub. Confira se marcou a permissão gist.":"Não consegui conectar. Confira a internet e a chave."); });
+  .catch(function(e){ var st=e&&e.status; toast(st===401?"O GitHub não reconheceu a chave (erro 401): ela foi copiada pela metade, expirou ou foi apagada. Gere outra e copie pelo ícone de copiar.":(st===403||st===404?"A chave não tem a permissão gist (erro "+st+"). Gere outra com a caixa gist marcada.":"Não consegui conectar. Confira a internet e a chave.")); });
 }
 function syncBox(){
   var cfg=syncCfg();
