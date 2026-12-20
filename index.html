@@ -170,8 +170,9 @@ function save(now){
   clearTimeout(saveTimer);
   var go = function(){ idbPut("kv","db",db).catch(function(){ if(!saveWarned){ saveWarned=true; toast("Não foi possível salvar. Faça um backup."); } }); };
   if(now) go(); else saveTimer = setTimeout(go, 250);
+  if(typeof scheduleSync==="function" && !syncBusy) scheduleSync();
 }
-document.addEventListener("visibilitychange", function(){ if(document.hidden && db) save(true); });
+document.addEventListener("visibilitychange", function(){ if(document.hidden && db){ save(true); if(syncCfg()) syncNow(false); } else if(!document.hidden && db && syncCfg()) scheduleSync(1500); });
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function emptyDB(){ return {version:2, decks:[], notes:[], cards:[], settings:{examDate:""}, lastBackup:null}; }
@@ -448,7 +449,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="7 (20/12/2026)";
+var APP_VERSION="8 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -555,7 +556,7 @@ function answer(g){
   var c=cardById(session.queue[0]); if(!c) return;
   var d=deckById(c.deckId);
   if(c.state==="new"){ var t=todayStr(); if(!d.newLog||d.newLog.date!==t) d.newLog={date:t,count:0}; d.newLog.count++; }
-  var x=schedule(c,g,false); db.cards[db.cards.indexOf(c)]=x; save();
+  var x=schedule(c,g,false); x.mod=Date.now(); d.mod=x.mod; db.cards[db.cards.indexOf(c)]=x; save();
   session.queue.shift();
   if(x.state==="learning" && x.due<=endOfToday()){
     // volta depois de alguns outros cards (nunca logo em seguida, se houver outros)
@@ -733,7 +734,7 @@ function viewSettings(){
 function viewPrefs(){
   setHeader("Ajustes","home");
   var cap=examCap();
-  app.innerHTML='<div class="box"><h3>Data da prova</h3>'+
+  app.innerHTML=syncBox()+'<div class="box"><h3>Data da prova</h3>'+
     '<p class="small muted">Com a data preenchida, nenhum card fica marcado para depois da prova: o intervalo máximo fica em torno de 20% do tempo que falta (prova a poucas semanas) e diminui quando ela está longe, como no estudo de Cepeda e colegas (2008).</p>'+
     '<input type="date" id="exd" value="'+esc(db.settings.examDate||"")+'">'+
     (cap?'<p class="small">Hoje: faltam <b>'+cap.left+'</b> dias → intervalo máximo de <b>'+cap.max+'</b> '+(cap.max===1?'dia':'dias')+'.</p>':'')+
@@ -797,7 +798,7 @@ function bindPackFile(){
   var fi=document.getElementById("packfile"); if(!fi) return;
   fi.addEventListener("change",function(){ var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ try{ installPack(JSON.parse(rd.result)); }catch(e){ toast("Arquivo inválido."); } }; rd.readAsText(f); });
 }
-function installPack(p){
+function installPack(p, silent){
   if(!p || p.format!=="flashcards-deck" || !Array.isArray(p.notes)){ toast("Esse arquivo não é um baralho."); return Promise.resolve(); }
   var pre = (p.id||uid()).replace(/[^a-z0-9-]/gi,"")+"-";
   var media = p.media||{}, jobs=[];
@@ -816,6 +817,7 @@ function installPack(p){
     });
     d.version=p.version||"";
     save(true);
+    if(silent) return;
     var nc=cardsOf(d.id).length;
     toast(added?"Baralho adicionado: "+nc+" cards":(updated?updated+" cards atualizados":"Já estava atualizado"));
     go("deck",{deckId:d.id,q:""});
@@ -874,6 +876,192 @@ function download(blob,name,cb){
   catch(e){ toast("Não foi possível gerar o arquivo neste navegador."); }
 }
 
+/* ================= sincronização entre aparelhos (Gist privado no GitHub) ================= */
+// O que viaja: baralhos (sem o conteúdo dos baralhos prontos), cards criados ou editados por você,
+// progresso dos cards já estudados, data da prova e imagens dos seus cards.
+// Mescla em 3 vias: compara este aparelho e a nuvem com a última sincronização; se os dois mudaram
+// a mesma coisa, vale a mudança mais recente.
+var SYNC_FILE="flashcards-sync.json", SYNC_LS="fc-sync";
+var syncBusy=false, syncAgain=false, syncTimer=null, syncStatus="";
+function syncCfg(){ try{ return JSON.parse(localStorage.getItem(SYNC_LS)||"null"); }catch(e){ return null; } }
+function setSyncCfg(c){ try{ if(c) localStorage.setItem(SYNC_LS, JSON.stringify(c)); else localStorage.removeItem(SYNC_LS); }catch(e){} }
+function gh(path, opt, token){
+  opt=opt||{}; var h={"Accept":"application/vnd.github+json","Authorization":"token "+token};
+  if(opt.body) h["Content-Type"]="application/json";
+  return fetch("https://api.github.com"+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"})
+    .then(function(r){ if(!r.ok){ var e=new Error("http "+r.status); e.status=r.status; throw e; } return r.json(); });
+}
+function deckKey(d){ return d.sourceId ? "s:"+d.sourceId : "u:"+d.id; }
+function noteKey(n, dmap){ var d=dmap[n.deckId]; return (n.key && d && d.sourceId) ? "s:"+d.sourceId+"|"+n.key : "u:"+n.id; }
+var CSTATE={new:0,learning:1,review:2}, CSTATE_R=["new","learning","review"];
+function buildPayload(){
+  var dmap={}, P={decks:{},notes:{},cards:{},settings:{examDate:db.settings.examDate||"",mod:db.settings.mod||0}};
+  db.decks.forEach(function(d){ dmap[d.id]=d;
+    P.decks[deckKey(d)]={name:d.name,category:d.category||"",newPerDay:d.newPerDay,newLog:d.newLog||{date:"",count:0},sourceId:d.sourceId||"",created:d.created||0,mod:d.mod||0}; });
+  var nk={};
+  db.notes.forEach(function(n){ var k=noteKey(n,dmap); nk[n.id]=k;
+    if(k.charAt(0)==="u" || n.edited) P.notes[k]={deck:deckKey(dmap[n.deckId]||{id:n.deckId}),front:n.front,back:n.back||"",extra:n.extra||"",star:!!n.star,created:n.created||0,mod:n.mod||0}; });
+  db.cards.forEach(function(c){
+    if(c.state==="new" && !c.reps) return; // card nunca estudado não precisa viajar
+    var k=nk[c.noteId]; if(!k) return;
+    P.cards[k+"|"+c.ord]=[CSTATE[c.state]||0,c.due||0,c.iv||0,c.ease||2.5,c.reps||0,c.sr||0,c.lapses||0,c.mod||0];
+  });
+  return P;
+}
+function strip(v){ if(v==null) return ""; if(Array.isArray(v)) return JSON.stringify(v.slice(0,7)); var o={}; for(var k in v) if(k!=="mod") o[k]=v[k]; return JSON.stringify(o); }
+function modOf(v){ return v==null?0:(Array.isArray(v)?(v[7]||0):(v.mod||0)); }
+function pick(l,r){ // os dois aparelhos mudaram: vale o mais recente
+  if(l==null) return r; if(r==null) return l;
+  var ml=modOf(l), mr=modOf(r); if(ml!==mr) return ml>mr?l:r;
+  if(Array.isArray(l)) return (r[4]||0)>(l[4]||0)?r:l; // empate: o que tem mais revisões
+  return l;
+}
+function merge3(L,B,R){
+  var out={};
+  ["decks","notes","cards"].forEach(function(sec){
+    var l=L[sec]||{}, b=(B&&B[sec])||{}, r=(R&&R[sec])||{}, o={}, keys={};
+    [l,b,r].forEach(function(x){ for(var k in x) keys[k]=1; });
+    for(var k in keys){
+      var lc=strip(l[k])!==strip(b[k]), rc=strip(r[k])!==strip(b[k]), v;
+      v = !lc ? r[k] : (!rc ? l[k] : pick(l[k],r[k]));
+      if(v!=null) o[k]=v;
+    }
+    out[sec]=o;
+  });
+  var ls=L.settings, rs=(R&&R.settings)||ls, bs=(B&&B.settings)||null;
+  var lsc=!bs||strip(ls)!==strip(bs), rsc=!bs||strip(rs)!==strip(bs);
+  out.settings = !lsc ? rs : (!rsc ? ls : pick(ls,rs));
+  return out;
+}
+function installMissingPacks(srcIds){
+  if(!srcIds.length) return Promise.resolve();
+  return fetch("decks/index.json",{cache:"no-cache"}).then(function(r){ return r.json(); }).then(function(list){
+    var cat=list.category, chain=Promise.resolve();
+    (list.decks||[]).forEach(function(p){
+      if(srcIds.indexOf(p.id)<0) return;
+      chain=chain.then(function(){ return fetch("decks/"+p.file).then(function(r){ return r.json(); }).then(function(j){ j.category=p.category||cat||j.category; return installPack(j,true); }); }).catch(function(){});
+    });
+    return chain;
+  }).catch(function(){});
+}
+function applyPayload(M, L){
+  // aplica o resultado da mescla; o que mudou aqui durante a sincronização fica como está (vai na próxima)
+  var dmap={}, byDK={}; db.decks.forEach(function(d){ dmap[d.id]=d; byDK[deckKey(d)]=d; });
+  var C=buildPayload(), changed=false;
+  var untouched=function(sec,k){ return strip(C[sec][k])===strip(L[sec][k]); };
+  // baralhos
+  for(var dk in byDK) if(!M.decks[dk] && L.decks[dk] && untouched("decks",dk)){
+    var d=byDK[dk]; db.decks=db.decks.filter(function(x){return x!==d;}); db.notes=db.notes.filter(function(n){return n.deckId!==d.id;}); db.cards=db.cards.filter(function(c){return c.deckId!==d.id;}); delete byDK[dk]; changed=true;
+  }
+  var needPacks=[];
+  Object.keys(M.decks).forEach(function(dk){
+    var v=M.decks[dk], d=byDK[dk];
+    if(!d){
+      if(v.sourceId){ needPacks.push(v.sourceId); return; }
+      d={id:dk.slice(2),created:v.created}; db.decks.push(d); byDK[dk]=d; changed=true;
+    } else if(!untouched("decks",dk) || strip(C.decks[dk])===strip(v)) return;
+    d.name=v.name; d.category=v.category; d.newPerDay=v.newPerDay; d.newLog=v.newLog; d.mod=v.mod; changed=true;
+  });
+  return installMissingPacks(needPacks).then(function(){
+    if(needPacks.length){ db.decks.forEach(function(d){ byDK[deckKey(d)]=d; var v=M.decks[deckKey(d)]; if(v && needPacks.indexOf(d.sourceId)>=0){ d.name=v.name; d.category=v.category; d.newPerDay=v.newPerDay; d.newLog=v.newLog; d.mod=v.mod; } }); C=buildPayload(); changed=true; }
+    dmap={}; db.decks.forEach(function(d){ dmap[d.id]=d; });
+    var byNK={}; db.notes.forEach(function(n){ byNK[noteKey(n,dmap)]=n; });
+    // notas: apagadas lá
+    Object.keys(byNK).forEach(function(k){ if(k.charAt(0)==="u" && !M.notes[k] && L.notes[k] && untouched("notes",k)){ deleteNote(byNK[k].id); delete byNK[k]; changed=true; } });
+    Object.keys(M.notes).forEach(function(k){
+      var v=M.notes[k], n=byNK[k], d=byDK[v.deck]; if(!d) return;
+      if(n && (!untouched("notes",k) || strip(C.notes[k])===strip(v))) return;
+      if(!n){ if(k.charAt(0)!=="u") return; n={id:k.slice(2),created:v.created}; db.notes.push(n); byNK[k]=n; }
+      n.deckId=d.id; n.front=v.front; n.back=v.back; n.extra=v.extra; n.star=v.star; n.mod=v.mod; if(k.charAt(0)==="s") n.edited=true;
+      syncCards(n); changed=true;
+    });
+    // progresso
+    var nk={}; db.notes.forEach(function(n){ nk[n.id]=noteKey(n,dmap); });
+    db.cards.forEach(function(c){
+      var k=nk[c.noteId]+"|"+c.ord, v=M.cards[k];
+      if(!untouched("cards",k)) return;
+      var cur=C.cards[k];
+      if(v==null){ if(cur==null) return; var s=newSched(); for(var f in s) c[f]=s[f]; c.mod=0; changed=true; return; }
+      if(strip(cur)===strip(v)) return;
+      c.state=CSTATE_R[v[0]]||"new"; c.due=v[1]||null; c.iv=v[2]; c.ease=v[3]; c.reps=v[4]; c.sr=v[5]; c.lapses=v[6]; c.mod=v[7]||0; changed=true;
+    });
+    if(M.settings && strip(M.settings)!==strip(C.settings) && strip(C.settings)===strip(L.settings)){ db.settings.examDate=M.settings.examDate||""; db.settings.mod=M.settings.mod||0; changed=true; }
+    return changed;
+  });
+}
+function mediaNamesOf(P){ var s={}; for(var k in P.notes){ var n=P.notes[k]; (n.front+n.back+n.extra).replace(/data-media="(img-[^"]+)"/g,function(_,m){ s[m]=1; }); } return Object.keys(s); }
+function gistFileText(f){ if(!f) return Promise.resolve(null); if(!f.truncated) return Promise.resolve(f.content); return fetch(f.raw_url,{cache:"no-store"}).then(function(r){ return r.text(); }); }
+function syncNow(manual){
+  var cfg=syncCfg(); if(!cfg||!cfg.token||!cfg.gist||!db) return Promise.resolve();
+  if(!navigator.onLine){ syncStatus="Sem internet: sincroniza quando voltar."; if(manual) toast(syncStatus); return Promise.resolve(); }
+  if(syncBusy){ syncAgain=true; return Promise.resolve(); }
+  syncBusy=true; syncStatus="Sincronizando…"; if(manual) toast(syncStatus);
+  var L=buildPayload(), gist, R, M, B;
+  return idbGet("kv","syncBase").then(function(b){ B=b||null; return gh("/gists/"+cfg.gist,null,cfg.token); }).then(function(g){
+    gist=g; return gistFileText(g.files[SYNC_FILE]);
+  }).then(function(txt){
+    try{ R=txt?JSON.parse(txt):null; }catch(e){ R=null; }
+    M=merge3(L,B,R);
+    // imagens que faltam aqui
+    var want=mediaNamesOf(M), jobs=[];
+    return idbKeys("media").then(function(have){
+      want.forEach(function(m){ if(have.indexOf(m)<0 && gist.files["media-"+m]) jobs.push(gistFileText(gist.files["media-"+m]).then(function(u){ var b=u&&dataURLtoBlob(u); if(b) return idbPut("media",m,b); })); });
+      return Promise.all(jobs);
+    });
+  }).then(function(){ return applyPayload(M,L); }).then(function(changed){
+    if(changed) save(true);
+    // envia a mescla e as imagens novas
+    var files={}, up=[], same=R && JSON.stringify(R)===JSON.stringify(M);
+    if(!same) files[SYNC_FILE]={content:JSON.stringify(M)};
+    return Promise.all(mediaNamesOf(M).map(function(m){
+      if(gist.files["media-"+m]) return;
+      return idbGet("media",m).then(function(b){ if(b) return blobToDataURL(b).then(function(u){ files["media-"+m]={content:u}; }); });
+    })).then(function(){
+      if(!Object.keys(files).length) return;
+      return gh("/gists/"+cfg.gist,{method:"PATCH",body:{files:files}},cfg.token);
+    }).then(function(){ return idbPut("kv","syncBase",M); }).then(function(){ return changed; });
+  }).then(function(changed){
+    cfg.last=Date.now(); setSyncCfg(cfg);
+    syncStatus="Sincronizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+".";
+    if(manual) toast(syncStatus);
+    if(changed){
+      if(state.view==="study" && session) session.queue=session.queue.filter(function(id){ return cardById(id); });
+      if(state.view!=="edit" && state.view!=="import") render();
+    } else if(state.view==="prefs") render();
+  }).catch(function(e){
+    syncStatus = (e && (e.status===401||e.status===403)) ? "A chave do GitHub não funcionou (expirada ou sem a permissão gist). Conecte de novo em Ajustes." : (e && e.status===404 ? "Não encontrei o arquivo de sincronização no GitHub. Conecte de novo em Ajustes." : "Não consegui sincronizar agora. Tento de novo depois.");
+    if(manual||(e&&e.status)) toast(syncStatus);
+    if(state.view==="prefs") render();
+  }).then(function(){ syncBusy=false; if(syncAgain){ syncAgain=false; scheduleSync(2000); } });
+}
+function scheduleSync(ms){ if(!syncCfg()) return; clearTimeout(syncTimer); syncTimer=setTimeout(function(){ syncNow(false); }, ms==null?20000:ms); }
+function connectSync(token){
+  token=(token||"").trim(); if(!token){ toast("Cole a chave do GitHub."); return; }
+  toast("Conectando…");
+  gh("/gists?per_page=100",null,token).then(function(list){
+    var g=(list||[]).filter(function(x){ return x.files && x.files[SYNC_FILE]; })[0];
+    if(g) return g;
+    return gh("/gists",{method:"POST",body:{description:"Alladin Flash Cards: sincronização (não apague)",public:false,files:{"flashcards-sync.json":{content:"{}"}}}},token);
+  }).then(function(g){
+    setSyncCfg({token:token,gist:g.id});
+    return idbDel("kv","syncBase");
+  }).then(function(){ toast("Conectado. Sincronizando…"); return syncNow(true); })
+  .catch(function(e){ toast(e&&(e.status===401||e.status===403)?"Chave recusada pelo GitHub. Confira se marcou a permissão gist.":"Não consegui conectar. Confira a internet e a chave."); });
+}
+function syncBox(){
+  var cfg=syncCfg();
+  if(!cfg) return '<div class="box"><h3>Sincronizar celular e computador</h3>'+
+    '<p class="small muted">Mantém o progresso, os baralhos e os cards que você criou iguais em todos os aparelhos, guardados num arquivo privado da sua conta do GitHub.</p>'+
+    '<ol class="small" style="padding-left:20px;margin:6px 0 10px"><li>Abra <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Flashcards%20sync" target="_blank" rel="noopener">este link do GitHub</a> (já vem com a permissão <b>gist</b> marcada).</li>'+
+    '<li>Em <b>Expiration</b>, escolha <b>No expiration</b> (ou uma data depois da prova) e toque em <b>Generate token</b>.</li>'+
+    '<li>Copie a chave (começa com <b>ghp_</b>), cole abaixo e toque em Conectar.</li><li>Repita no outro aparelho com a mesma chave.</li></ol>'+
+    '<input type="password" id="synctok" placeholder="ghp_…" autocomplete="off"><div class="row"><button class="btn primary" data-act="syncconnect">Conectar</button></div></div>';
+  return '<div class="box"><h3>Sincronizar celular e computador</h3>'+
+    '<p class="small">✅ Ligada. '+esc(syncStatus|| (cfg.last?"Última sincronização: "+new Date(cfg.last).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+".":""))+'</p>'+
+    '<p class="small muted">Sincroniza sozinho ao abrir o app, alguns segundos depois de estudar e ao sair. Se o mesmo card for estudado nos dois aparelhos antes de sincronizar, vale a revisão mais recente.</p>'+
+    '<div class="row"><button class="btn primary" data-act="syncnow">Sincronizar agora</button><button class="btn" data-act="syncoff">Desligar neste aparelho</button></div></div>';
+}
+
 /* ================= ações ================= */
 var actions={
   open:function(ds){ state.q=""; go("deck",{deckId:ds.id}); },
@@ -884,7 +1072,7 @@ var actions={
     var p=readyList[+ds.i]; toast("Baixando…");
     fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(j && p.category) j.category=p.category; return installPack(j); }).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
   },
-  newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
+  newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),mod:Date.now(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
   updateall:function(){
     var list=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }), i=0, fail=0;
     var next=function(){
@@ -918,34 +1106,37 @@ var actions={
     var cloze=/\{\{c\d+::/.test(f); if(cloze) b="";
     if(!stripHTML(f) && f.indexOf("<img")<0){ toast("Preencha a frente."); return; }
     if(!cloze && !stripHTML(b) && !/<img|<table/.test(b)){ toast("Preencha a resposta (ou crie uma lacuna na frente)."); return; }
-    if(state.noteId){ var n=noteById(state.noteId); n.front=f; n.back=b; n.extra=x; n.star=star; syncCards(n); save(); toast("Card salvo."); go(state.returnTo||"deck"); }
-    else { addNote(state.deckId,f,b,star,null,x); save(); toast(cloze?clozeOrds(f).length+" card(s) de lacuna criado(s).":"Card adicionado."); viewEdit(); }
+    if(state.noteId){ var n=noteById(state.noteId); n.front=f; n.back=b; n.extra=x; n.star=star; n.mod=Date.now(); if(n.key) n.edited=true; syncCards(n); save(); toast("Card salvo."); go(state.returnTo||"deck"); }
+    else { addNote(state.deckId,f,b,star,null,x).mod=Date.now(); save(); toast(cloze?clozeOrds(f).length+" card(s) de lacuna criado(s).":"Card adicionado."); viewEdit(); }
   },
   delnote:function(){ ask("Excluir este card?",{ok:"Excluir",danger:true}).then(function(ok){ if(!ok) return; deleteNote(state.noteId); save(); toast("Card excluído."); go(state.returnTo==="study"?"study":"deck"); }); },
   resetnote:function(){ ask("Recomeçar este card como se nunca tivesse sido estudado?",{ok:"Recomeçar"}).then(function(ok){ if(!ok) return;
-    db.cards.forEach(function(c){ if(c.noteId===state.noteId){ var s=newSched(); for(var k in s) c[k]=s[k]; } }); save(); toast("Card recomeçado."); go("deck"); }); },
+    db.cards.forEach(function(c){ if(c.noteId===state.noteId){ var s=newSched(); for(var k in s) c[k]=s[k]; c.mod=Date.now(); } }); save(); toast("Card recomeçado."); go("deck"); }); },
   doimport:function(){
     var r=parseImport(document.getElementById("imp").value, document.getElementById("sep").value);
     if(!r.length){ toast("Nenhum card reconhecido. Confira o separador."); return; }
     var t=Date.now(); r.forEach(function(x,i){ addNote(state.deckId,x[0],x[1],false,t+i,x[2]); }); save(); toast(r.length+" card(s) importado(s)."); go("deck");
   },
   savesettings:function(){ var d=deckById(state.deckId), nm=document.getElementById("nm").value.trim(), np=parseInt(document.getElementById("np").value,10);
-    if(nm) d.name=nm; if(!isNaN(np)&&np>=0) d.newPerDay=Math.min(np,999);
+    if(nm) d.name=nm; if(!isNaN(np)&&np>=0) d.newPerDay=Math.min(np,999); d.mod=Date.now();
     var ct=document.getElementById("ct").value;
     var fin=function(c){ if(c===null) return; d.category=c.trim(); save(); toast("Ajustes salvos."); go("deck"); };
     if(ct==="__new") ask("Nome da nova categoria:",{input:"",ok:"Criar"}).then(function(c){ fin(c&&c.trim()?c:null); }); else fin(ct); },
   resetdeck:function(){ ask("Zerar o progresso de todos os cards deste baralho? Os cards continuam, mas voltam a ser novos.",{ok:"Zerar",danger:true}).then(function(ok){ if(!ok) return;
-    db.cards.forEach(function(c){ if(c.deckId===state.deckId){ var s=newSched(); for(var k in s) c[k]=s[k]; } }); deckById(state.deckId).newLog={date:"",count:0}; save(); toast("Progresso zerado."); go("deck"); }); },
+    db.cards.forEach(function(c){ if(c.deckId===state.deckId){ var s=newSched(); for(var k in s) c[k]=s[k]; c.mod=Date.now(); } }); deckById(state.deckId).newLog={date:"",count:0}; deckById(state.deckId).mod=Date.now(); save(); toast("Progresso zerado."); go("deck"); }); },
   deldeck:function(){ var d=deckById(state.deckId); ask("Excluir o baralho “"+d.name+"” e todos os seus cards? Não dá para desfazer.",{ok:"Excluir",danger:true}).then(function(ok){ if(!ok) return;
     db.decks=db.decks.filter(function(x){return x.id!==d.id;}); db.notes=db.notes.filter(function(n){return n.deckId!==d.id;}); db.cards=db.cards.filter(function(c){return c.deckId!==d.id;}); save(); toast("Baralho excluído."); go("home"); }); },
-  saveexam:function(){ db.settings.examDate=document.getElementById("exd").value||""; reschedToExam(); save(); toast(db.settings.examDate?"Data da prova salva.":"Data apagada."); render(); },
-  clearexam:function(){ db.settings.examDate=""; save(); toast("Data apagada."); render(); },
-  export:function(){ exportBackup(); }
+  saveexam:function(){ db.settings.examDate=document.getElementById("exd").value||""; db.settings.mod=Date.now(); reschedToExam(); save(); toast(db.settings.examDate?"Data da prova salva.":"Data apagada."); render(); },
+  clearexam:function(){ db.settings.examDate=""; db.settings.mod=Date.now(); save(); toast("Data apagada."); render(); },
+  export:function(){ exportBackup(); },
+  syncconnect:function(){ connectSync(document.getElementById("synctok").value); },
+  syncnow:function(){ syncNow(true); },
+  syncoff:function(){ ask("Desligar a sincronização neste aparelho? Os cards e o progresso daqui continuam; só param de ser enviados e recebidos.",{ok:"Desligar"}).then(function(ok){ if(!ok) return; setSyncCfg(null); idbDel("kv","syncBase"); syncStatus=""; toast("Sincronização desligada."); render(); }); }
 };
 function reschedToExam(){
   var cap=examCap(); if(!cap) return;
   var lim=dayDue(cap.max);
-  db.cards.forEach(function(c){ if(c.state==="review" && c.due>lim){ c.due=lim; c.iv=Math.min(c.iv,cap.max); } });
+  db.cards.forEach(function(c){ if(c.state==="review" && c.due>lim){ c.due=lim; c.iv=Math.min(c.iv,cap.max); c.mod=Date.now(); } });
 }
 app.addEventListener("click",function(e){
   if(e.target.closest(".tb")) return;
@@ -979,7 +1170,8 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   if(!saved) save(true);
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render();
-  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};}};
+  if(syncCfg()) setTimeout(function(){ syncNow(false); }, 800);
+  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync};
 });
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
