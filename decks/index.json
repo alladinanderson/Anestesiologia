@@ -5,112 +5,296 @@
    "name": "Ponto 20 · Metodologia Científica",
    "file": "ponto20-metodologia.json",
    "cards": 140,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto21-monitorizacao",
    "name": "Ponto 21 · Monitorização",
    "file": "ponto21-monitorizacao.json",
    "cards": 256,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto22-23-inalatoria",
    "name": "Ponto 22-23 · Sistemas de Administração e Anestesia Inalatória",
    "file": "ponto22-23-inalatoria.json",
    "cards": 120,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto24-venosa",
    "name": "Ponto 24 · Anestesia Venosa",
    "file": "ponto24-venosa.json",
    "cards": 171,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto25-bloqueios-perifericos",
    "name": "Ponto 25 · Bloqueios Periféricos",
    "file": "ponto25-bloqueios-perifericos.json",
    "cards": 78,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto26-eletrolitos-acidobase",
    "name": "Ponto 26 · Equilíbrio Hidroeletrolítico e Acidobásico",
    "file": "ponto26-eletrolitos-acidobase.json",
    "cards": 88,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto27-volemia-transfusao",
    "name": "Ponto 27 · Reposição Volêmica e Transfusão",
    "file": "ponto27-volemia-transfusao.json",
    "cards": 56,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto28-hemostasia",
    "name": "Ponto 28 · Hemostasia e Anticoagulação",
    "file": "ponto28-hemostasia.json",
    "cards": 100,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto29-fisiologia-renal",
    "name": "Ponto 29 · Fisiologia e Farmacologia do Sistema Urinário",
    "file": "ponto29-fisiologia-renal.json",
    "cards": 76,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto30-urologia",
    "name": "Ponto 30 · Anestesia para Urologia",
    "file": "ponto30-urologia.json",
    "cards": 56,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto31-obstetricia",
    "name": "Ponto 31 · Anestesia em Obstetrícia",
    "file": "ponto31-obstetricia.json",
    "cards": 104,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto32-ortopedia",
    "name": "Ponto 32 · Anestesia em Ortopedia",
    "file": "ponto32-ortopedia.json",
    "cards": 80,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto33-abdominal",
    "name": "Ponto 33 · Anestesia para Cirurgia Abdominal",
    "file": "ponto33-abdominal.json",
    "cards": 104,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto34-orl",
    "name": "Ponto 34 · Anestesia para Otorrinolaringologia",
    "file": "ponto34-orl.json",
    "cards": 118,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto35-oftalmologia",
    "name": "Ponto 35 · Anestesia para Oftalmologia",
    "file": "ponto35-oftalmologia.json",
    "cards": 73,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
   },
   {
    "id": "ponto36-ambulatorial",
    "name": "Ponto 36 · Anestesia Ambulatorial",
    "file": "ponto36-ambulatorial.json",
    "cards": 82,
-   "version": "1"
+   "version": "1",
+   "category": "MR2"
+  },
+  {
+   "id": "ponto37-endocrino",
+   "name": "Ponto 37 · Anestesia e Sistema Endócrino",
+   "file": "ponto37-endocrino.json",
+   "cards": 162,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto38-trauma",
+   "name": "Ponto 38 · Anestesia em Urgências e no Trauma",
+   "file": "ponto38-trauma.json",
+   "cards": 155,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto39-plastica",
+   "name": "Ponto 39 · Anestesia para Cirurgia Plástica",
+   "file": "ponto39-plastica.json",
+   "cards": 124,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto40-bucomaxilo",
+   "name": "Ponto 40 · Anestesia Bucomaxilofacial e para Odontologia",
+   "file": "ponto40-bucomaxilo.json",
+   "cards": 98,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto41-toracica",
+   "name": "Ponto 41 · Anestesia para Cirurgia Torácica",
+   "file": "ponto41-toracica.json",
+   "cards": 134,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto42-v1-cec",
+   "name": "Ponto 42 · V1 · Circulação Extracorpórea (CEC)",
+   "file": "ponto42-v1-cec.json",
+   "cards": 121,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto42-v2-cardiopata",
+   "name": "Ponto 42 · V2 · Cirurgia Cardíaca e o Paciente Cardiopata",
+   "file": "ponto42-v2-cardiopata.json",
+   "cards": 112,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto42-v3-aorta",
+   "name": "Ponto 42 · V3 · Aorta e Cirurgia Vascular",
+   "file": "ponto42-v3-aorta.json",
+   "cards": 71,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto42-v4-congenitas",
+   "name": "Ponto 42 · V4 · Cardiopatias Congênitas",
+   "file": "ponto42-v4-congenitas.json",
+   "cards": 76,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto43-neuro",
+   "name": "Ponto 43 · Anestesia para Neurocirurgia",
+   "file": "ponto43-neuro.json",
+   "cards": 71,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto44-hipotermia-hipotensao",
+   "name": "Ponto 44 · Hipotermia e Hipotensão Induzida",
+   "file": "ponto44-hipotermia-hipotensao.json",
+   "cards": 73,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto45-choque",
+   "name": "Ponto 45 · Choque",
+   "file": "ponto45-choque.json",
+   "cards": 71,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto46-geriatria",
+   "name": "Ponto 46 · Anestesia em Geriatria",
+   "file": "ponto46-geriatria.json",
+   "cards": 41,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto47-pediatria",
+   "name": "Ponto 47 · Anestesia em Pediatria",
+   "file": "ponto47-pediatria.json",
+   "cards": 99,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto48-transplantes",
+   "name": "Ponto 48 · Anestesia para Transplantes",
+   "file": "ponto48-transplantes.json",
+   "cards": 98,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto49-fora-cc",
+   "name": "Ponto 49 · Anestesia Fora do Centro Cirúrgico",
+   "file": "ponto49-fora-cc.json",
+   "cards": 55,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto50-dor-aguda",
+   "name": "Ponto 50 · Dor Aguda e Inflamação",
+   "file": "ponto50-dor-aguda.json",
+   "cards": 91,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto51-dor-cronica",
+   "name": "Ponto 51 · Dor Crônica",
+   "file": "ponto51-dor-cronica.json",
+   "cards": 67,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto52-ventilacao",
+   "name": "Ponto 52 · Suporte Ventilatório",
+   "file": "ponto52-ventilacao.json",
+   "cards": 70,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto53-qualidade",
+   "name": "Ponto 53 · Qualidade e Segurança",
+   "file": "ponto53-qualidade.json",
+   "cards": 63,
+   "version": "1",
+   "category": "MR3"
+  },
+  {
+   "id": "ponto54-gerenciamento-cc",
+   "name": "Ponto 54 · Gerenciamento do Centro Cirúrgico",
+   "file": "ponto54-gerenciamento-cc.json",
+   "cards": 54,
+   "version": "1",
+   "category": "MR3"
   }
  ]
 }
