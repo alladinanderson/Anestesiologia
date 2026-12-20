@@ -295,6 +295,14 @@
    "cards": 54,
    "version": "1",
    "category": "Anestesiologia/AnestReview Cards/ME3"
+  },
+  {
+   "id": "sba-aulas-2026",
+   "name": "Aulas SBA 2026",
+   "file": "sba-aulas-2026.json",
+   "cards": 1,
+   "version": "1",
+   "category": "Anestesiologia/SBA Cards"
   }
  ]
 }
