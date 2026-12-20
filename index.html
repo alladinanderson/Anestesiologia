@@ -449,7 +449,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="8 (20/12/2026)";
+var APP_VERSION="9 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -1059,7 +1059,47 @@ function syncBox(){
   return '<div class="box"><h3>Sincronizar celular e computador</h3>'+
     '<p class="small">✅ Ligada. '+esc(syncStatus|| (cfg.last?"Última sincronização: "+new Date(cfg.last).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+".":""))+'</p>'+
     '<p class="small muted">Sincroniza sozinho ao abrir o app, alguns segundos depois de estudar e ao sair. Se o mesmo card for estudado nos dois aparelhos antes de sincronizar, vale a revisão mais recente.</p>'+
-    '<div class="row"><button class="btn primary" data-act="syncnow">Sincronizar agora</button><button class="btn" data-act="syncoff">Desligar neste aparelho</button></div></div>';
+    '<div class="row"><button class="btn primary" data-act="syncqr">📱 Conectar o celular (QR code)</button></div><div class="row"><button class="btn" data-act="syncnow">Sincronizar agora</button><button class="btn" data-act="syncoff">Desligar neste aparelho</button></div></div>';
+}
+
+function syncLink(){ var c=syncCfg(); return location.origin+location.pathname+"#sync="+encodeURIComponent(c.token); }
+function overlay(inner){
+  var bg=document.createElement("div");
+  bg.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px";
+  bg.innerHTML='<div class="box" style="max-width:440px;width:100%;margin:0;max-height:92vh;overflow:auto">'+inner+'</div>';
+  document.body.appendChild(bg); return bg;
+}
+function showSyncQR(){
+  var draw=function(){
+    var q=qrcode(0,"M"); q.addData(syncLink()); q.make();
+    var bg=overlay('<h3>Conectar o celular</h3><p class="small">Abra a <b>câmera do celular</b>, aponte para o código e toque no link que aparecer.</p>'+
+      '<div style="background:#fff;padding:10px;border-radius:12px;text-align:center">'+q.createSvgTag({cellSize:6,margin:2,scalable:true}).replace("<svg ","<svg style=\"width:100%;max-width:300px;height:auto\" ")+'</div>'+
+      '<p class="small muted">Se no celular você usa o app pelo <b>ícone da tela inicial</b>: o link abre no navegador; lá toque em <b>Copiar chave</b>, abra o app pelo ícone e cole em Ajustes → Conectar.</p>'+
+      '<p class="small muted">Não mostre esse código a outras pessoas: ele dá acesso ao seu arquivo de sincronização.</p>'+
+      '<div class="row"><button class="btn primary" data-a="x">Fechar</button></div>');
+    bg.addEventListener("click",function(e){ if(e.target===bg||e.target.closest("[data-a]")) bg.remove(); });
+  };
+  if(window.qrcode) return draw();
+  var sc=document.createElement("script"); sc.src="qrcode.js"; sc.onload=draw; sc.onerror=function(){ toast("Precisa de internet para gerar o QR code."); }; document.head.appendChild(sc);
+}
+function handleSyncLink(){
+  var m=/[#&]sync=([^&]+)/.exec(location.hash||""); if(!m) return;
+  var token=decodeURIComponent(m[1]);
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  var cur=syncCfg();
+  var bg=overlay('<h3>Conectar este aparelho</h3>'+
+    (cur&&cur.token===token?'<p class="small">✅ Este navegador já está conectado.</p>':'<p class="small">Toque em <b>Conectar aqui</b> para sincronizar este aparelho com o computador.</p>')+
+    '<p class="small muted">Se você usa o app pelo <b>ícone da tela inicial</b>, toque em <b>Copiar chave</b>, abra o app pelo ícone e cole em Ajustes → Sincronizar → Conectar.</p>'+
+    '<div class="row">'+(cur&&cur.token===token?'':'<button class="btn primary" data-a="c">Conectar aqui</button>')+'<button class="btn" data-a="k">Copiar chave</button></div><input type="text" id="tokshow" readonly style="display:none" value="'+esc(token)+'"><div class="row"><button class="btn" data-a="x">Fechar</button></div>');
+  bg.addEventListener("click",function(e){
+    var b=e.target.closest("[data-a]"); if(!b) return;
+    if(b.dataset.a==="c"){ bg.remove(); connectSync(token); }
+    else if(b.dataset.a==="k"){
+      var ok=function(){ toast("Chave copiada. Agora abra o app pelo ícone e cole em Ajustes."); };
+      var manual=function(){ var i=bg.querySelector("#tokshow"); i.style.display="block"; i.focus(); i.select(); toast("Selecione e copie a chave."); };
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(token).then(ok,manual); else manual();
+    } else bg.remove();
+  });
 }
 
 /* ================= ações ================= */
@@ -1131,6 +1171,7 @@ var actions={
   export:function(){ exportBackup(); },
   syncconnect:function(){ connectSync(document.getElementById("synctok").value); },
   syncnow:function(){ syncNow(true); },
+  syncqr:function(){ showSyncQR(); },
   syncoff:function(){ ask("Desligar a sincronização neste aparelho? Os cards e o progresso daqui continuam; só param de ser enviados e recebidos.",{ok:"Desligar"}).then(function(ok){ if(!ok) return; setSyncCfg(null); idbDel("kv","syncBase"); syncStatus=""; toast("Sincronização desligada."); render(); }); }
 };
 function reschedToExam(){
@@ -1170,6 +1211,7 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   if(!saved) save(true);
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render();
+  handleSyncLink();
   if(syncCfg()) setTimeout(function(){ syncNow(false); }, 800);
   if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync};
 });
