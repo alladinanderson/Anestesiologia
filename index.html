@@ -446,6 +446,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
+var APP_VERSION="3 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -740,7 +741,10 @@ function viewPrefs(){
     '<b style="color:var(--g3)">Acertei parcial</b>: card novo volta em 1 dia; em revisão, intervalo × 1,2.<br>'+
     '<b style="color:var(--g4)">Acertei</b>: 1 dia → 6 dias → depois multiplica pelo fator do card (~2,5).<br>'+
     '<b style="color:var(--g5)">Dominado</b>: card novo volta em 4 dias; em revisão, intervalo × fator × 1,3.</p>'+
-    '<p class="muted">Base: algoritmo SM-2 (Wozniak, 1990), reaprendizagem sucessiva (Rawson &amp; Dunlosky) e efeito do espaçamento (Cepeda et al., 2008; Latimier et al., 2021).</p></div></div>';
+    '<p class="muted">Base: algoritmo SM-2 (Wozniak, 1990), reaprendizagem sucessiva (Rawson &amp; Dunlosky) e efeito do espaçamento (Cepeda et al., 2008; Latimier et al., 2021).</p></div></div>'+
+    '<div class="box"><h3>Versão do app</h3><p class="small">Você está usando a versão <b>'+APP_VERSION+'</b>.</p>'+
+    '<p class="small muted">Se algo novo não apareceu, toque abaixo com internet. Seus baralhos e seu progresso não são apagados.</p>'+
+    '<div class="row"><button class="btn primary" data-act="forceupdate">Atualizar o app agora</button></div></div>';
 }
 
 /* ---------- baralhos prontos ---------- */
@@ -764,6 +768,8 @@ function drawReady(){
   setHeader(show?catLabel(show):"Baralhos prontos", show?(up?"ready:"+up:"readyroot"):"home");
   var subs=subfolders(paths,show), direct=readyList.filter(function(p){ return catOf(p)===show; });
   var h='';
+  var installed=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }).length;
+  if(!show && installed) h+='<div class="row"><button class="btn" data-act="updateall">Atualizar todos os baralhos adicionados ('+installed+')</button></div>';
   if(subs.length){
     h+='<p class="small muted">Escolha a pasta.</p><div class="list">';
     subs.forEach(function(c){
@@ -877,6 +883,25 @@ var actions={
     fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(j && p.category) j.category=p.category; return installPack(j); }).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
   },
   newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
+  updateall:function(){
+    var list=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }), i=0, fail=0;
+    var next=function(){
+      if(i>=list.length){ go("home"); toast(fail?("Atualizados "+(list.length-fail)+" de "+list.length+". Confira a internet."):(list.length+" baralhos atualizados.")); return; }
+      var p=list[i++]; toast("Atualizando "+i+" de "+list.length+"…");
+      fetch("decks/"+p.file,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+        .then(function(j){ if(p.category) j.category=p.category; return installPack(j); })
+        .catch(function(){ fail++; }).then(next);
+    };
+    next();
+  },
+  forceupdate:function(){
+    if(!navigator.onLine){ toast("Precisa de internet para atualizar."); return; }
+    toast("Atualizando o app…");
+    var regs=navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([]);
+    regs.then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); })
+      .then(function(){ return window.caches?caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }):0; })
+      .catch(function(){}).then(function(){ location.replace(location.pathname+"?v="+Date.now()); });
+  },
   backup:function(){ go("backup"); },
   study:function(){ startSession(); go("study"); },
   add:function(){ go("edit",{noteId:null,returnTo:"deck"}); },
