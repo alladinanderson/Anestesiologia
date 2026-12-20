@@ -449,7 +449,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="9 (20/12/2026)";
+var APP_VERSION="10 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -812,7 +812,7 @@ function installPack(p, silent){
     p.notes.forEach(function(x,i){
       var key=x.key||String(i), f=fix(x.front), b=fix(x.back), e=fix(x.extra);
       var n=db.notes.filter(function(nn){ return nn.deckId===d.id && nn.key===key; })[0];
-      if(n){ if(n.front!==f||n.back!==b||(n.extra||"")!==e||n.star!==!!x.star){ n.front=f; n.back=b; n.extra=e; n.star=!!x.star; syncCards(n); updated++; } }
+      if(n){ if(n.edited) return; if(n.front!==f||n.back!==b||(n.extra||"")!==e||n.star!==!!x.star){ n.front=f; n.back=b; n.extra=e; n.star=!!x.star; syncCards(n); updated++; } }
       else { n=addNote(d.id,f,b,x.star,t+i,e); n.key=key; added++; }
     });
     d.version=p.version||"";

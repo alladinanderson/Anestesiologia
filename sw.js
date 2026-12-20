@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para funcionar sem internet.
 // Com internet: sempre busca a versão mais nova (e atualiza a cópia guardada).
 // Sem internet (ou internet muito lenta): usa a cópia guardada.
-var CACHE = "alladin-flashcards-v9";
+var CACHE = "alladin-flashcards-v10";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 var TIMEOUT = 4000; // ms esperando a internet antes de usar a cópia guardada
 
