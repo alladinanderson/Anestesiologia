@@ -449,7 +449,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="10 (20/12/2026)";
+var APP_VERSION="11 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -914,7 +914,7 @@ function pick(l,r){ // os dois aparelhos mudaram: vale o mais recente
   if(l==null) return r; if(r==null) return l;
   var ml=modOf(l), mr=modOf(r); if(ml!==mr) return ml>mr?l:r;
   if(Array.isArray(l)) return (r[4]||0)>(l[4]||0)?r:l; // empate: o que tem mais revisões
-  return l;
+  return r; // empate em texto/baralho: vale o que já estava na nuvem (o primeiro aparelho conectado)
 }
 function merge3(L,B,R){
   var out={};
@@ -1059,7 +1059,7 @@ function syncBox(){
   return '<div class="box"><h3>Sincronizar celular e computador</h3>'+
     '<p class="small">✅ Ligada. '+esc(syncStatus|| (cfg.last?"Última sincronização: "+new Date(cfg.last).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+".":""))+'</p>'+
     '<p class="small muted">Sincroniza sozinho ao abrir o app, alguns segundos depois de estudar e ao sair. Se o mesmo card for estudado nos dois aparelhos antes de sincronizar, vale a revisão mais recente.</p>'+
-    '<div class="row"><button class="btn primary" data-act="syncqr">📱 Conectar o celular (QR code)</button></div><div class="row"><button class="btn" data-act="syncnow">Sincronizar agora</button><button class="btn" data-act="syncoff">Desligar neste aparelho</button></div></div>';
+    '<div class="row"><button class="btn primary" data-act="syncqr">📱 Conectar o celular (QR code)</button></div><div class="row"><button class="btn" data-act="syncnow">Sincronizar agora</button><button class="btn" data-act="syncoff">Desligar neste aparelho</button></div><div class="row"><button class="btn" data-act="syncrecover">Recuperar textos editados</button></div></div>';
 }
 
 function syncLink(){ var c=syncCfg(); return location.origin+location.pathname+"#sync="+encodeURIComponent(c.token); }
@@ -1100,6 +1100,44 @@ function handleSyncLink(){
       if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(token).then(ok,manual); else manual();
     } else bg.remove();
   });
+}
+
+/* ---------- recuperar textos de uma sincronização anterior (histórico do Gist) ---------- */
+function noteIndex(){ var dmap={}; db.decks.forEach(function(d){ dmap[d.id]=d; }); var m={}; db.notes.forEach(function(n){ m[noteKey(n,dmap)]=n; }); return m; }
+function diffCount(P, idx){ var c=0; for(var k in (P.notes||{})){ var v=P.notes[k], n=idx[k]; if(n && (n.front!==v.front||(n.back||"")!==v.back||(n.extra||"")!==v.extra)) c++; } return c; }
+function showRecover(){
+  var cfg=syncCfg(); if(!cfg) return;
+  var bg=overlay('<h3>Recuperar textos editados</h3><p class="small muted">Procurando as versões guardadas no GitHub…</p>');
+  var close=function(){ bg.remove(); };
+  bg.addEventListener("click",function(e){ if(e.target===bg) close(); });
+  gh("/gists/"+cfg.gist+"/commits?per_page=100",null,cfg.token).then(function(list){
+    var idx=noteIndex(), out=[];
+    return list.reduce(function(p,c){ return p.then(function(){
+      return gh("/gists/"+cfg.gist+"/"+c.version,null,cfg.token).then(function(g){ return gistFileText(g.files[SYNC_FILE]); }).then(function(t){
+        var P; try{ P=JSON.parse(t||"{}"); }catch(e){ P={}; }
+        out.push({v:c.version, at:c.committed_at, P:P, n:Object.keys(P.notes||{}).length, d:diffCount(P,idx)});
+      }).catch(function(){});
+    }); }, Promise.resolve()).then(function(){ return out; });
+  }).then(function(out){
+    var h='<h3>Recuperar textos editados</h3><p class="small">Cada linha é uma sincronização guardada no GitHub. <b>Diferentes</b> é quantos cards têm texto diferente do que está aqui agora. Escolha uma de <b>antes</b> de os textos sumirem. O progresso de estudo não muda.</p><div class="list">';
+    var any=false;
+    out.forEach(function(r,i){ if(!r.n) return; any=true;
+      h+='<button class="citem" data-i="'+i+'"><div class="q">'+new Date(r.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+'</div><div class="s">'+r.n+' cards com texto guardado · <b>'+r.d+' diferentes</b></div></button>'; });
+    h+='</div>'+(any?'':'<p class="small">Nenhuma versão guardada tem textos de cards. Os textos editados antes da versão 8 não foram enviados ao GitHub, então não dá para recuperar por aqui; só por um arquivo de Backup.</p>')+'<div class="row"><button class="btn" data-x="1">Fechar</button></div>';
+    bg.firstChild.innerHTML=h;
+    bg.addEventListener("click",function(e){
+      if(e.target.closest("[data-x]")){ close(); return; }
+      var b=e.target.closest("[data-i]"); if(!b) return;
+      var r=out[+b.dataset.i];
+      if(!r.d){ toast("Essa versão é igual ao que está aqui."); return; }
+      ask("Trocar o texto de "+r.d+" cards pelo texto dessa versão? O progresso continua.",{ok:"Recuperar"}).then(function(ok){
+        if(!ok) return;
+        var idx=noteIndex(), t=Date.now(), c=0;
+        for(var k in r.P.notes){ var v=r.P.notes[k], n=idx[k]; if(n && (n.front!==v.front||(n.back||"")!==v.back||(n.extra||"")!==v.extra)){ n.front=v.front; n.back=v.back; n.extra=v.extra; n.star=v.star; n.mod=t; if(n.key) n.edited=true; syncCards(n); c++; } }
+        save(true); close(); toast(c+" cards recuperados."); render(); syncNow(false);
+      });
+    });
+  }).catch(function(){ bg.firstChild.innerHTML='<h3>Recuperar textos editados</h3><p class="small">Não consegui ler o histórico agora. Confira a internet.</p><div class="row"><button class="btn" data-x="1">Fechar</button></div>'; bg.addEventListener("click",function(e){ if(e.target.closest("[data-x]")) close(); }); });
 }
 
 /* ================= ações ================= */
@@ -1172,6 +1210,7 @@ var actions={
   syncconnect:function(){ connectSync(document.getElementById("synctok").value); },
   syncnow:function(){ syncNow(true); },
   syncqr:function(){ showSyncQR(); },
+  syncrecover:function(){ showRecover(); },
   syncoff:function(){ ask("Desligar a sincronização neste aparelho? Os cards e o progresso daqui continuam; só param de ser enviados e recebidos.",{ok:"Desligar"}).then(function(ok){ if(!ok) return; setSyncCfg(null); idbDel("kv","syncBase"); syncStatus=""; toast("Sincronização desligada."); render(); }); }
 };
 function reschedToExam(){
