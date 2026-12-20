@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Flashcards">
+<meta name="apple-mobile-web-app-title" content="Meus MR2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Flashcards</title>
+<title>Meus Flashcards MR2</title>
 <style>
 :root{
   --bg:#f3f4f7;--card:#ffffff;--text:#1b1f24;--muted:#6b7280;--line:#e2e5ea;
@@ -120,7 +120,7 @@ label.lb{font-weight:600;font-size:15px;display:block}
 </style>
 </head>
 <body>
-<header><button id="back" hidden>‹ Voltar</button><h1 id="title">Flashcards</h1><button id="gear">Ajustes</button></header>
+<header><button id="back" hidden>‹ Voltar</button><h1 id="title">Meus Flashcards MR2</h1><button id="gear">Ajustes</button></header>
 <main id="app"><p class="muted center">Carregando…</p></main>
 <div id="zoom"><img alt=""></div><button id="zoomx">Fechar ✕</button>
 <div id="toast"></div>
@@ -424,7 +424,7 @@ zoomx.addEventListener("click", function(){ zoom.className=""; zoomx.className="
 
 /* ================= telas ================= */
 function viewHome(){
-  setHeader("Flashcards", null, true);
+  setHeader("Meus Flashcards MR2", null, true);
   var h="", left=daysToExam();
   if(left!==null && left>=0) h += '<div class="exam"><b>'+left+'</b><span>'+(left===1?"dia":"dias")+' para a prova</span></div>';
   h += '<div class="list">';
