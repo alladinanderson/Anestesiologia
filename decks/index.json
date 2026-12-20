@@ -6,7 +6,7 @@
    "file": "ponto20-metodologia.json",
    "cards": 140,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto21-monitorizacao",
@@ -14,7 +14,7 @@
    "file": "ponto21-monitorizacao.json",
    "cards": 256,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto22-23-inalatoria",
@@ -22,7 +22,7 @@
    "file": "ponto22-23-inalatoria.json",
    "cards": 120,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto24-venosa",
@@ -30,7 +30,7 @@
    "file": "ponto24-venosa.json",
    "cards": 171,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto25-bloqueios-perifericos",
@@ -38,7 +38,7 @@
    "file": "ponto25-bloqueios-perifericos.json",
    "cards": 78,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto26-eletrolitos-acidobase",
@@ -46,7 +46,7 @@
    "file": "ponto26-eletrolitos-acidobase.json",
    "cards": 88,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto27-volemia-transfusao",
@@ -54,7 +54,7 @@
    "file": "ponto27-volemia-transfusao.json",
    "cards": 56,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto28-hemostasia",
@@ -62,7 +62,7 @@
    "file": "ponto28-hemostasia.json",
    "cards": 100,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto29-fisiologia-renal",
@@ -70,7 +70,7 @@
    "file": "ponto29-fisiologia-renal.json",
    "cards": 76,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto30-urologia",
@@ -78,7 +78,7 @@
    "file": "ponto30-urologia.json",
    "cards": 56,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto31-obstetricia",
@@ -86,7 +86,7 @@
    "file": "ponto31-obstetricia.json",
    "cards": 104,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto32-ortopedia",
@@ -94,7 +94,7 @@
    "file": "ponto32-ortopedia.json",
    "cards": 80,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto33-abdominal",
@@ -102,7 +102,7 @@
    "file": "ponto33-abdominal.json",
    "cards": 104,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto34-orl",
@@ -110,7 +110,7 @@
    "file": "ponto34-orl.json",
    "cards": 118,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto35-oftalmologia",
@@ -118,7 +118,7 @@
    "file": "ponto35-oftalmologia.json",
    "cards": 73,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto36-ambulatorial",
@@ -126,7 +126,7 @@
    "file": "ponto36-ambulatorial.json",
    "cards": 82,
    "version": "1",
-   "category": "MR2"
+   "category": "Anestesiologia/AnestReview Cards/ME2"
   },
   {
    "id": "ponto37-endocrino",
@@ -134,7 +134,7 @@
    "file": "ponto37-endocrino.json",
    "cards": 162,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto38-trauma",
@@ -142,7 +142,7 @@
    "file": "ponto38-trauma.json",
    "cards": 155,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto39-plastica",
@@ -150,7 +150,7 @@
    "file": "ponto39-plastica.json",
    "cards": 124,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto40-bucomaxilo",
@@ -158,7 +158,7 @@
    "file": "ponto40-bucomaxilo.json",
    "cards": 98,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto41-toracica",
@@ -166,7 +166,7 @@
    "file": "ponto41-toracica.json",
    "cards": 134,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto42-v1-cec",
@@ -174,7 +174,7 @@
    "file": "ponto42-v1-cec.json",
    "cards": 121,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto42-v2-cardiopata",
@@ -182,7 +182,7 @@
    "file": "ponto42-v2-cardiopata.json",
    "cards": 112,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto42-v3-aorta",
@@ -190,7 +190,7 @@
    "file": "ponto42-v3-aorta.json",
    "cards": 71,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto42-v4-congenitas",
@@ -198,7 +198,7 @@
    "file": "ponto42-v4-congenitas.json",
    "cards": 76,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto43-neuro",
@@ -206,7 +206,7 @@
    "file": "ponto43-neuro.json",
    "cards": 71,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto44-hipotermia-hipotensao",
@@ -214,7 +214,7 @@
    "file": "ponto44-hipotermia-hipotensao.json",
    "cards": 73,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto45-choque",
@@ -222,7 +222,7 @@
    "file": "ponto45-choque.json",
    "cards": 71,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto46-geriatria",
@@ -230,7 +230,7 @@
    "file": "ponto46-geriatria.json",
    "cards": 41,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto47-pediatria",
@@ -238,7 +238,7 @@
    "file": "ponto47-pediatria.json",
    "cards": 99,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto48-transplantes",
@@ -246,7 +246,7 @@
    "file": "ponto48-transplantes.json",
    "cards": 98,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto49-fora-cc",
@@ -254,7 +254,7 @@
    "file": "ponto49-fora-cc.json",
    "cards": 55,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto50-dor-aguda",
@@ -262,7 +262,7 @@
    "file": "ponto50-dor-aguda.json",
    "cards": 91,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto51-dor-cronica",
@@ -270,7 +270,7 @@
    "file": "ponto51-dor-cronica.json",
    "cards": 67,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto52-ventilacao",
@@ -278,7 +278,7 @@
    "file": "ponto52-ventilacao.json",
    "cards": 70,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto53-qualidade",
@@ -286,7 +286,7 @@
    "file": "ponto53-qualidade.json",
    "cards": 63,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   },
   {
    "id": "ponto54-gerenciamento-cc",
@@ -294,7 +294,7 @@
    "file": "ponto54-gerenciamento-cc.json",
    "cards": 54,
    "version": "1",
-   "category": "MR3"
+   "category": "Anestesiologia/AnestReview Cards/ME3"
   }
  ]
 }

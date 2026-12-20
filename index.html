@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Meus MR2">
+<meta name="apple-mobile-web-app-title" content="Alladin Flash">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Meus Flashcards MR2</title>
+<title>Alladin Flash Cards</title>
 <style>
 :root{
   --bg:#f3f4f7;--card:#ffffff;--text:#1b1f24;--muted:#6b7280;--line:#e2e5ea;
@@ -120,7 +120,7 @@ label.lb{font-weight:600;font-size:15px;display:block}
 </style>
 </head>
 <body>
-<header><button id="back" hidden>‹ Voltar</button><h1 id="title">Meus Flashcards MR2</h1><button id="gear">Ajustes</button></header>
+<header><button id="back" hidden>‹ Voltar</button><h1 id="title">Alladin Flash Cards</h1><button id="gear">Ajustes</button></header>
 <main id="app"><p class="muted center">Carregando…</p></main>
 <div id="zoom"><img alt=""></div><button id="zoomx">Fechar ✕</button>
 <div id="toast"></div>
@@ -386,7 +386,11 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){retu
 var toastTimer;
 function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2400); }
 function setHeader(title, backTo, showGear){ titleEl.textContent=title; backBtn.hidden=!backTo; backBtn.dataset.to=backTo||""; gearBtn.hidden=!showGear; }
-backBtn.addEventListener("click", function(){ var t=backBtn.dataset.to; if(t==="readyroot") go("ready",{readyCat:""}); else go(t); });
+backBtn.addEventListener("click", function(){ var t=backBtn.dataset.to;
+  if(t==="readyroot") go("ready",{readyCat:""});
+  else if(t.indexOf("ready:")===0) go("ready",{readyCat:t.slice(6)});
+  else if(t.indexOf("cat:")===0) go("cat",{cat:t.slice(4)});
+  else go(t); });
 gearBtn.addEventListener("click", function(){ go("prefs"); });
 function go(view, extra){ state.view=view; if(extra) for(var k in extra) state[k]=extra[k]; render(); window.scrollTo(0,0); }
 function render(){
@@ -424,17 +428,12 @@ zoomx.addEventListener("click", function(){ zoom.className=""; zoomx.className="
 
 /* ================= telas ================= */
 function viewHome(){
-  setHeader("Meus Flashcards MR2", null, true);
+  setHeader("Alladin Flash Cards", null, true);
   var h="", left=daysToExam();
   if(left!==null && left>=0) h += '<div class="exam"><b>'+left+'</b><span>'+(left===1?"dia":"dias")+' para a prova</span></div>';
   h += '<div class="list">';
   if(!db.decks.length) h += '<p class="muted center">Nenhum baralho ainda.</p>';
-  categories().forEach(function(cat){
-    var ds=decksIn(cat), due=0, nw=0, tot=0;
-    ds.forEach(function(d){ var s=stats(d.id); due+=s.due; nw+=s.newToday; tot+=s.total; });
-    h += '<button class="deck cat" data-act="opencat" data-cat="'+esc(cat)+'"><div class="deck-name">📁 '+esc(cat)+'</div><div class="deck-meta">'+
-      '<span class="pill due">'+due+' para revisar</span><span class="pill new">'+nw+' novos</span><span class="muted">'+ds.length+' '+(ds.length===1?'baralho':'baralhos')+' · '+tot+' cards</span></div></button>';
-  });
+  subfolders(categories(),"").forEach(function(cat){ h += folderBtn(cat); });
   decksIn("").forEach(function(d){ h += deckBtn(d); });
   h += '</div><div class="row"><button class="btn primary" data-act="ready">Baralhos prontos</button><button class="btn" data-act="newdeck">+ Novo baralho</button></div>'+
        '<div class="row"><button class="btn" data-act="backup">Backup</button></div>';
@@ -447,16 +446,41 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
+var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
+/* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
+function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
+function catParent(c){ var s=(c||"").split("/"); s.pop(); return s.join("/"); }
+function catNice(c){ return (c||"").split("/").join(" › "); }
+function isUnder(c, prefix){ c=c||""; return prefix==="" ? c!=="" : (c===prefix || c.indexOf(prefix+"/")===0); }
+function subfolders(paths, prefix){
+  var seen={}, out=[];
+  paths.forEach(function(c){
+    if(!c || !isUnder(c,prefix) || c===prefix) return;
+    var rest=prefix ? c.slice(prefix.length+1) : c, full=(prefix?prefix+"/":"")+rest.split("/")[0];
+    if(!seen[full]){ seen[full]=1; out.push(full); }
+  });
+  return out.sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); });
+}
+function decksUnder(cat){ return db.decks.filter(function(d){ return isUnder(d.category,cat); }); }
+function folderBtn(cat){
+  var ds=decksUnder(cat), due=0, nw=0, tot=0;
+  ds.forEach(function(d){ var s=stats(d.id); due+=s.due; nw+=s.newToday; tot+=s.total; });
+  return '<button class="deck cat" data-act="opencat" data-cat="'+esc(cat)+'"><div class="deck-name">📁 '+esc(catLabel(cat))+'</div><div class="deck-meta">'+
+    '<span class="pill due">'+due+' para revisar</span><span class="pill new">'+nw+' novos</span><span class="muted">'+ds.length+' '+(ds.length===1?'baralho':'baralhos')+' · '+tot+' cards</span></div></button>';
+}
 function deckBtn(d){
   var s=stats(d.id);
   return '<button class="deck" data-act="open" data-id="'+d.id+'"><div class="deck-name">'+esc(d.name)+'</div><div class="deck-meta">'+
     '<span class="pill due">'+s.due+' para revisar</span><span class="pill new">'+s.newToday+' novos</span><span class="muted">'+s.total+' cards</span></div></button>';
 }
 function viewCat(){
-  var ds=decksIn(state.cat||""); if(!state.cat||!ds.length) return go("home");
-  setHeader(state.cat,"home");
-  var h='<div class="list">'; ds.forEach(function(d){ h+=deckBtn(d); });
-  h+='</div><div class="row"><button class="btn" data-act="newdeck">+ Novo baralho em '+esc(state.cat)+'</button></div>';
+  if(!state.cat||!decksUnder(state.cat).length) return go("home");
+  var up=catParent(state.cat);
+  setHeader(catLabel(state.cat), up?"cat:"+up:"home");
+  var h='<div class="list">';
+  subfolders(categories(),state.cat).forEach(function(c){ h+=folderBtn(c); });
+  decksIn(state.cat).forEach(function(d){ h+=deckBtn(d); });
+  h+='</div><div class="row"><button class="btn" data-act="newdeck">+ Novo baralho em '+esc(catLabel(state.cat))+'</button></div>';
   app.innerHTML=h;
 }
 function viewDeck(){
@@ -695,9 +719,9 @@ function viewSettings(){
     '<label class="lb" for="np">Cards novos por dia</label><input id="np" type="number" min="0" max="999" inputmode="numeric" value="'+(d.newPerDay||0)+'">'+
     '<p class="hint">Quantos cards nunca vistos entram por dia. As revisões não têm limite.</p>'+
     '<label class="lb" for="ct">Categoria</label><select id="ct"><option value="">Sem categoria</option>'+
-      categories().map(function(c){ return '<option'+(c===(d.category||"")?' selected':'')+'>'+esc(c)+'</option>'; }).join("")+
+      categories().map(function(c){ return '<option value="'+esc(c)+'"'+(c===(d.category||"")?' selected':'')+'>'+esc(catNice(c))+'</option>'; }).join("")+
       '<option value="__new">+ Nova categoria…</option></select>'+
-    '<p class="hint">Agrupa baralhos numa pasta na tela inicial.</p>'+
+    '<p class="hint">Agrupa baralhos numa pasta na tela inicial. Para pasta dentro de pasta, use “/” no nome (ex.: Anestesiologia/Revisão).</p>'+
     '<button class="btn primary big" data-act="savesettings">Salvar</button>'+
     '<div class="box"><h3>Outras opções</h3><div class="row"><button class="btn" data-act="resetdeck">Zerar progresso</button><button class="btn danger" data-act="deldeck">Excluir baralho</button></div></div>';
 }
@@ -732,23 +756,28 @@ function viewReady(){
 }
 function readyFileBox(){ return '<div class="box"><h3>Tenho um arquivo de baralho</h3><p class="small muted">Se você recebeu um arquivo de baralho (.json), escolha aqui.</p><label class="btn" style="display:block;text-align:center">Escolher arquivo<input id="packfile" type="file" accept=".json,application/json" hidden></label></div>'; }
 function drawReady(){
-  var cats={}, order=[];
-  readyList.forEach(function(p){ var c=p.category||"Outros"; if(!cats[c]){ cats[c]=[]; order.push(c); } cats[c].push(p); });
-  if(state.readyCat && !cats[state.readyCat]) state.readyCat="";
-  if(!state.readyCat && order.length>1){
-    var h='<p class="small muted">Escolha a pasta.</p><div class="list">';
-    order.forEach(function(c){
-      var n=cats[c].length, have=cats[c].filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }).length, tot=0;
-      cats[c].forEach(function(p){ tot+=(+p.cards||0); });
-      h+='<button class="deck cat" data-act="readycat" data-cat="'+esc(c)+'"><div class="deck-name">📁 '+esc(c)+'</div><div class="deck-meta"><span class="muted">'+n+' '+(n===1?'baralho':'baralhos')+' · '+tot+' cards</span><span class="pill new">'+have+' de '+n+' adicionados</span></div></button>';
+  var catOf=function(p){ return p.category||"Outros"; };
+  var paths=readyList.map(catOf);
+  var show=state.readyCat||"";
+  if(show && !paths.some(function(c){ return isUnder(c,show); })) show=state.readyCat="";
+  var up=catParent(show);
+  setHeader(show?catLabel(show):"Baralhos prontos", show?(up?"ready:"+up:"readyroot"):"home");
+  var subs=subfolders(paths,show), direct=readyList.filter(function(p){ return catOf(p)===show; });
+  var h='';
+  if(subs.length){
+    h+='<p class="small muted">Escolha a pasta.</p><div class="list">';
+    subs.forEach(function(c){
+      var inC=readyList.filter(function(p){ return isUnder(catOf(p),c); });
+      var n=inC.length, have=inC.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }).length, tot=0;
+      inC.forEach(function(p){ tot+=(+p.cards||0); });
+      h+='<button class="deck cat" data-act="readycat" data-cat="'+esc(c)+'"><div class="deck-name">📁 '+esc(catLabel(c))+'</div><div class="deck-meta"><span class="muted">'+n+' '+(n===1?'baralho':'baralhos')+' · '+tot+' cards</span><span class="pill new">'+have+' de '+n+' adicionados</span></div></button>';
     });
-    app.innerHTML=h+'</div>'+readyFileBox(); bindPackFile(); return;
+    h+='</div>';
   }
-  if(!state.readyCat && order.length===1) setHeader(order[0],"home");
-  var show=state.readyCat||order[0];
-  var h='<p class="small muted">Feitos a partir das suas apostilas. Toque para adicionar; depois disso funcionam sem internet.</p><div class="list">';
+  if(!direct.length){ app.innerHTML=h+readyFileBox(); bindPackFile(); return; }
+  h+='<p class="small muted">Feitos a partir das suas apostilas. Toque para adicionar; depois disso funcionam sem internet.</p><div class="list">';
   readyList.forEach(function(p,i){
-    if((p.category||"Outros")!==show) return;
+    if(catOf(p)!==show) return;
     var have=db.decks.some(function(d){ return d.sourceId===p.id; });
     h+='<div class="deck"><div class="deck-name">'+esc(p.name)+'</div><div class="deck-meta"><span class="muted">'+esc(p.cards||"")+' cards</span>'+(p.version?'<span class="muted">versão '+esc(p.version)+'</span>':'')+'</div>'+
       '<div class="row" style="margin-bottom:0"><button class="btn '+(have?'':'primary')+'" data-act="getpack" data-i="'+i+'">'+(have?'Atualizar conteúdo':'Adicionar')+'</button></div></div>';
@@ -769,7 +798,7 @@ function installPack(p){
     var fix=function(h){ return sanitize((h||"").replace(/src="media:([^"]+)"/g, function(_,f){ return 'data-media="'+pre+f+'"'; })); };
     var d=db.decks.filter(function(x){ return x.sourceId && x.sourceId===p.id; })[0], added=0, updated=0;
     if(!d){ d={id:uid(), name:p.name, created:Date.now(), newPerDay:p.newPerDay||20, newLog:{date:"",count:0}, sourceId:p.id, category:p.category||""}; db.decks.push(d); }
-    else if(!d.category && p.category) d.category=p.category;
+    else if(p.category && (!d.category || OLD_CATS[d.category])) d.category=p.category;
     var t=Date.now();
     p.notes.forEach(function(x,i){
       var key=x.key||String(i), f=fix(x.front), b=fix(x.back), e=fix(x.extra);
@@ -845,7 +874,7 @@ var actions={
   readycat:function(ds){ go("ready",{readyCat:ds.cat}); },
   getpack:function(ds){
     var p=readyList[+ds.i]; toast("Baixando…");
-    fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(installPack).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
+    fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(j && p.category) j.category=p.category; return installPack(j); }).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
   },
   newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
   backup:function(){ go("backup"); },
@@ -909,6 +938,8 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   db = saved || migrateV1() || emptyDB();
   db.settings = db.settings || {examDate:""};
   if(!db.settings.catMR2){ db.decks.forEach(function(d){ if(!d.category) d.category="MR2"; }); db.settings.catMR2=true; if(saved) save(true); }
+  // Pastas antigas MR2/MR3 viram Anestesiologia › AnestReview Cards › ME2/ME3 (o progresso continua).
+  if(!db.settings.catTree){ db.decks.forEach(function(d){ if(OLD_CATS[d.category]) d.category=OLD_CATS[d.category]; }); db.settings.catTree=true; if(saved) save(true); }
   if(!saved) save(true);
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render();

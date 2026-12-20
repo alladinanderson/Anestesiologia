@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para funcionar sem internet.
-var CACHE = "meus-flashcards-v1";
+var CACHE = "alladin-flashcards-v2";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
