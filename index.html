@@ -446,7 +446,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="3 (20/12/2026)";
+var APP_VERSION="4 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -965,6 +965,15 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   if(!db.settings.catMR2){ db.decks.forEach(function(d){ if(!d.category) d.category="MR2"; }); db.settings.catMR2=true; if(saved) save(true); }
   // Pastas antigas MR2/MR3 viram Anestesiologia › AnestReview Cards › ME2/ME3 (o progresso continua).
   if(!db.settings.catTree){ db.decks.forEach(function(d){ if(OLD_CATS[d.category]) d.category=OLD_CATS[d.category]; }); db.settings.catTree=true; if(saved) save(true); }
+  // Remove o baralho provisório "Aulas SBA 2026" (só tinha o card de apresentação).
+  var tmp=db.decks.filter(function(d){ return d.sourceId==="sba-aulas-2026"; });
+  if(tmp.length){
+    var ids={}; tmp.forEach(function(d){ ids[d.id]=1; });
+    db.decks=db.decks.filter(function(d){ return !ids[d.id]; });
+    db.notes=db.notes.filter(function(n){ return !ids[n.deckId]; });
+    db.cards=db.cards.filter(function(c){ return !ids[c.deckId]; });
+    if(saved) save(true);
+  }
   if(!saved) save(true);
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render();
