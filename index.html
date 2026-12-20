@@ -85,9 +85,9 @@ label.lb{font-weight:600;font-size:15px;display:block}
 .content ul,.content ol{padding-left:22px;margin:6px 0}
 .cz{color:var(--cloze);font-weight:700}
 .czq{color:var(--cloze);font-weight:700;background:var(--soft);border-radius:6px;padding:0 6px}
-.ans{font-weight:800;text-transform:uppercase;font-size:20px;letter-spacing:.01em}
-.ans table,.ans img{text-transform:none;font-weight:400}
-.cz{text-transform:uppercase}
+.ans{font-weight:400;text-transform:none;font-size:inherit}
+
+
 .exp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:16px;opacity:.85}
 .exp-l{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
 .grades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
@@ -446,7 +446,7 @@ function viewHome(){
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
 function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }); }
-var APP_VERSION="4 (20/12/2026)";
+var APP_VERSION="6 (20/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -587,7 +587,7 @@ function viewEdit(){
     '<label class="lb">Frente</label>'+toolbar("ef")+
     '<div class="ed content" id="ef" contenteditable="true" data-ph="Pergunta… (para lacuna, selecione o trecho e toque em […] Lacuna)">'+edHTML(n?n.front:"")+'</div>'+
     '<p class="hint">Dica: dá para colar prints, imagens e tabelas direto aqui.</p>'+
-    '<div id="bwrap"><label class="lb">Resposta <span class="muted small">(aparece em negrito e caixa alta)</span></label>'+toolbar("eb")+
+    '<div id="bwrap"><label class="lb">Resposta</label>'+toolbar("eb")+
     '<div class="ed content" id="eb" contenteditable="true" data-ph="Resposta curta…">'+edHTML(n?(isCloze(n)?"":n.back):"")+'</div></div>'+
     '<label class="lb">Explicação <span class="muted small">(opcional, aparece embaixo da resposta)</span></label>'+toolbar("ex")+
     '<div class="ed content" id="ex" contenteditable="true" data-ph="Por que essa é a resposta, detalhes, tabela, figura…">'+edHTML(n?(n.extra||(isCloze(n)?n.back:"")):"")+'</div>'+

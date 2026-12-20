@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para funcionar sem internet.
 // Com internet: sempre busca a versão mais nova (e atualiza a cópia guardada).
 // Sem internet (ou internet muito lenta): usa a cópia guardada.
-var CACHE = "alladin-flashcards-v4";
+var CACHE = "alladin-flashcards-v6";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 var TIMEOUT = 4000; // ms esperando a internet antes de usar a cópia guardada
 
@@ -22,7 +22,8 @@ self.addEventListener("activate", function (e) {
 
 function networkFirst(req, key) {
   return caches.open(CACHE).then(function (cache) {
-    var net = fetch(req, { cache: "no-cache" }).then(function (res) {
+    // Pede pelo endereço (e não pelo pedido original): na abertura do app o navegador não aceita trocar as opções do pedido original.
+    var net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(function (res) {
       if (res && res.ok) cache.put(key || req, res.clone());
       return res;
     });
