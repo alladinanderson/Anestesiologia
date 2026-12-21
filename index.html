@@ -2767,7 +2767,8 @@ function viewHome(){
   h += '<button class="deck" style="border-left:4px solid var(--g1)" data-act="errors"><div class="deck-name">📕 Caderno de erros</div><div class="deck-meta"><span class="pill" style="color:var(--g1)">'+ne+' '+(ne===1?'card':'cards')+'</span><span class="muted">tudo que você marcou como “Errei”</span></div></button>';
   h += '<button class="deck" style="border-left:4px solid #e0701a" data-act="inc"><div class="deck-name">📊 Incidência de temas</div><div class="deck-meta"><span class="muted">o que mais cai na prova, por ponto</span></div></button>';
   h += '</div><div class="row"><button class="btn primary" data-act="ready">Baralhos prontos</button><button class="btn" data-act="newdeck">+ Novo baralho</button></div>'+
-       '<div class="row"><button class="btn" data-act="backup">Backup</button></div>';
+       '<div class="row"><button class="btn sync-btn" data-act="syncall">🔄 Salvar e sincronizar</button><button class="btn" data-act="backup">Backup</button></div>'+
+       (syncCfg()&&syncStatus?'<p class="small muted center">'+esc(syncStatus)+'</p>':'');
   if(db.cards.length>10 && (!db.lastBackup || Date.now()-db.lastBackup>7*DAY))
     h += '<div class="note">💾 Faz mais de uma semana sem backup. Toque em <b>Backup</b> para guardar seu progresso.</div>';
   if(!isStandalone())
@@ -2845,7 +2846,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="19 (21/12/2026)";
+var APP_VERSION="20 (21/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3357,6 +3358,31 @@ function installPack(p, silent){
   });
 }
 
+
+/* Botão "Salvar e sincronizar" (versão 20), como o do Anki: grava, atualiza os baralhos prontos que mudaram no catálogo (sem tocar nos cards editados) e sincroniza com a nuvem. */
+var syncAllBusy=false;
+function syncAll(){
+  if(syncAllBusy) return; syncAllBusy=true; save(true);
+  var kept=0, upd=0, btn=document.querySelector('[data-act="syncall"]'); if(btn){ btn.disabled=true; btn.textContent="🔄 Sincronizando…"; }
+  var finish=function(msg){ syncAllBusy=false; if(state.view==="home") render(); toast(msg); };
+  var step=navigator.onLine ? fetch("decks/index.json",{cache:"no-cache"}).then(function(r){ return r.json(); }).then(function(list){
+    var cat=list.category, chain=Promise.resolve();
+    (list.decks||[]).forEach(function(p){
+      var d=db.decks.filter(function(x){ return x.sourceId===p.id; })[0]; if(!d) return;
+      var old=db.notes.some(function(n){ return n.deckId===d.id && n.key && !n.src; });
+      if((p.version||"")===(d.version||"") && !old) return;
+      chain=chain.then(function(){ toast("Atualizando "+p.name+"…"); return fetch("decks/"+p.file,{cache:"no-cache"}).then(function(r){ return r.json(); }).then(function(j){ j.category=d.category||p.category||cat||j.category; return installPack(j,true); }).then(function(r){ if(r){ kept+=r.kept||0; upd+=r.updated||0; } }).catch(function(){}); });
+    });
+    return chain;
+  }).catch(function(){}) : Promise.resolve();
+  step.then(function(){
+    save(true);
+    var extra=(upd?" "+upd+" cards atualizados.":"")+(kept?" "+kept+" editados por você preservados.":"");
+    if(!navigator.onLine) return finish("Salvo neste aparelho. Sem internet: sincroniza quando voltar.");
+    if(!syncCfg()) return finish("Salvo neste aparelho."+extra+" Para levar ao celular, conecte a sincronização em Ajustes.");
+    return syncNow(false).then(function(){ finish((syncStatus||"Sincronizado.")+extra); });
+  }).catch(function(){ finish("Salvo neste aparelho, mas a sincronização falhou. Tente de novo."); });
+}
 /* ---------- backup ---------- */
 function viewBackup(){
   setHeader("Backup","home");
@@ -3686,6 +3712,7 @@ var actions={
     fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(j && p.category) j.category=p.category; return installPack(j); }).catch(function(){ toast("Não consegui baixar. Confira a internet."); });
   },
   newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),mod:Date.now(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
+  syncall:function(){ syncAll(); },
   updateall:function(){
     var list=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }), i=0, fail=0, kept=0;
     var next=function(){
@@ -3816,7 +3843,7 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   render();
   handleSyncLink();
   if(syncCfg()) setTimeout(function(){ syncNow(false); }, 800);
-  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,subOfCard:subOfCard,version:APP_VERSION};
+  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,syncAll:syncAll,subOfCard:subOfCard,version:APP_VERSION};
 });
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });

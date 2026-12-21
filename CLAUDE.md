@@ -33,6 +33,7 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 - Chave: token **classic** com escopo `gist` (fine-grained `github_pat_` não funciona com Gist), guardada em localStorage `fc-sync`.
 - Mescla em 3 vias contra a base em IDB `kv/syncBase`. Conflito: maior `mod` (timestamp); empate em progresso = mais revisões; empate em texto/baralho = fica o da nuvem.
 - Baralhos prontos viajam só como referência (`sourceId`) e são reinstalados do catálogo; viajam só cards próprios ou editados e o progresso dos cards já estudados.
+- Botão "🔄 Salvar e sincronizar" na tela inicial (versão 20, `syncAll`): grava, reinstala só os baralhos prontos com versão nova no catálogo (ou com cards sem `src`, para proteger edições antigas) e chama `syncNow`.
 - Ajustes tem: Conectar, QR code para o celular, Sincronizar agora, Desligar, Recuperar textos editados (histórico de revisões do Gist).
 
 ## Pendente em 2026-12-21
