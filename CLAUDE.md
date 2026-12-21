@@ -19,6 +19,11 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 ## Incidência (versão 14)
 - Tabela `INC` no index.html: % da prova e nº de questões por ponto (dados do Alladin, 21/12/2026). Baralhos e pastas "Ponto N" mostram a incidência e são ordenados do mais cobrado ao menos cobrado.
 
+## Funções trazidas do app do Marcos (versão 15)
+- Caderno de erros: "Errei" marca `errIn/errN/errLast` no card (sincroniza nos índices 8-10 do array do card). Estudar o caderno não muda a programação.
+- Tela "Incidência de temas": aba ME3 (tabela `INC` do Alladin) e aba ME2 (`INC_ME2`, com subtemas, do repo marcosdelmonego-cmd/flashcardsMR2provasba2026).
+- Ordem por pasta: "Por incidência" (padrão) ou "Por ponto" (`db.settings.folderSort`). "Adicionar todos desta pasta" em Baralhos prontos.
+
 ## Sincronização (desde a versão 8)
 - Gist privado na conta GitHub dele, arquivo `flashcards-sync.json` (+ `media-img-*.jpg` para imagens dos cards próprios).
 - Chave: token **classic** com escopo `gist` (fine-grained `github_pat_` não funciona com Gist), guardada em localStorage `fc-sync`.

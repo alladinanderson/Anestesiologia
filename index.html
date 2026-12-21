@@ -54,6 +54,24 @@ button{font:inherit;cursor:pointer}
 .deck-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;align-items:center}
 .pill{border-radius:999px;padding:2px 10px;font-weight:600;background:var(--soft)}
 .pill.due{color:var(--due)}.pill.new{color:var(--new)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.eitem{border-bottom:1px solid var(--line)}.eitem:last-child{border-bottom:0}.eitem .citem{border-bottom:0}
+.eopen{padding:4px 14px 14px;font-size:16px}.eopen .back{margin-top:8px}
+.err-n{color:var(--g1);font-weight:700}
+.deck.inc{padding:12px 14px}
+.inc-h{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;color:var(--text);text-align:left;padding:0;cursor:pointer;font:inherit}
+.inc-r{flex:none;width:32px;height:32px;border-radius:9px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700}
+.inc-t{flex:1;display:flex;flex-direction:column;gap:1px}
+.inc-lv{font-size:12px;font-weight:700}
+.inc-p{flex:none;font-weight:800;font-size:18px;text-align:right}
+.inc-p small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.inc-subs{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.inc-s{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px}
+.inc-s .dot{flex:none;width:9px;height:9px;border-radius:50%}
+.inc-sn{flex:1}.inc-sp{flex:none;text-align:right;font-weight:700}
+.inc-sp small{display:block;font-size:11px;color:var(--muted);font-weight:400}
 .pill.inc{border:1px solid currentColor;background:none}.pill.inc.l4{color:#d63a3a}.pill.inc.l3{color:#e0701a}.pill.inc.l2{color:#b8900f}.pill.inc.l1{color:#2e8b57}
 .exam{background:var(--accent);color:var(--accent-ink);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;
   display:flex;align-items:baseline;gap:10px}
@@ -2699,7 +2717,7 @@ gearBtn.addEventListener("click", function(){ go("prefs"); });
 function go(view, extra){ state.view=view; if(extra) for(var k in extra) state[k]=extra[k]; render(); window.scrollTo(0,0); }
 function render(){
   var v = state.view;
-  ({home:viewHome, deck:viewDeck, study:viewStudy, edit:viewEdit, import:viewImport, cat:viewCat, settings:viewSettings, backup:viewBackup, prefs:viewPrefs, ready:viewReady}[v] || viewHome)();
+  ({home:viewHome, deck:viewDeck, study:viewStudy, edit:viewEdit, import:viewImport, cat:viewCat, settings:viewSettings, backup:viewBackup, prefs:viewPrefs, ready:viewReady, errors:viewErrors, errstudy:viewErrStudy, inc:viewInc}[v] || viewHome)();
 }
 function isStandalone(){ try{ return navigator.standalone===true || matchMedia("(display-mode: standalone)").matches; }catch(e){ return false; } }
 
@@ -2739,6 +2757,9 @@ function viewHome(){
   if(!db.decks.length) h += '<p class="muted center">Nenhum baralho ainda.</p>';
   subfolders(categories(),"").forEach(function(cat){ h += folderBtn(cat); });
   decksIn("").forEach(function(d){ h += deckBtn(d); });
+  var ne=errCards("").length;
+  h += '<button class="deck" style="border-left:4px solid var(--g1)" data-act="errors"><div class="deck-name">📕 Caderno de erros</div><div class="deck-meta"><span class="pill" style="color:var(--g1)">'+ne+' '+(ne===1?'card':'cards')+'</span><span class="muted">tudo que você marcou como “Errei”</span></div></button>';
+  h += '<button class="deck" style="border-left:4px solid #e0701a" data-act="inc"><div class="deck-name">📊 Incidência de temas</div><div class="deck-meta"><span class="muted">o que mais cai na prova, por ponto</span></div></button>';
   h += '</div><div class="row"><button class="btn primary" data-act="ready">Baralhos prontos</button><button class="btn" data-act="newdeck">+ Novo baralho</button></div>'+
        '<div class="row"><button class="btn" data-act="backup">Backup</button></div>';
   if(db.cards.length>10 && (!db.lastBackup || Date.now()-db.lastBackup>7*DAY))
@@ -2749,7 +2770,9 @@ function viewHome(){
 }
 
 function categories(){ var o={}; db.decks.forEach(function(d){ if(d.category) o[d.category]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); }); }
-function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }).sort(byInc(deckPonto)); }
+function fsortOf(cat){ var m=(db.settings&&db.settings.folderSort)||{}; return m[cat||""]==="ponto"?"ponto":"inc"; }
+function byPontoNum(getN){ return function(a,b){ var na=getN(a), nb=getN(b); na=na==null?1e9:na; nb=nb==null?1e9:nb; return na-nb; }; }
+function decksIn(cat){ return db.decks.filter(function(d){ return (d.category||"")===cat; }).sort(fsortOf(cat)==="inc"?byInc(deckPonto):byPontoNum(deckPonto)); }
 
 /* Incidência dos pontos nas provas (dados enviados pelo Alladin em 21/12/2026: % da prova e nº de questões analisadas). */
 var INC={42:[8.91,75],43:[8.91,75],47:[8.79,74],45:[6.65,56],46:[5.7,48],41:[5.34,45],37:[4.99,42],48:[4.87,41],50:[4.75,40],52:[4.51,38],51:[4.04,34],
@@ -2757,6 +2780,37 @@ var INC={42:[8.91,75],43:[8.91,75],47:[8.79,74],45:[6.65,56],46:[5.7,48],41:[5.3
   30:[0.71,6],54:[0.71,6],15:[0.59,5],9:[0.59,5],26:[0.48,4],34:[0.48,4],6:[0.48,4],10:[0.36,3],29:[0.36,3],12:[0.24,2],13:[0.24,2],17:[0.24,2],3:[0.24,2],
   5:[0.24,2],11:[0.12,1],14:[0.12,1],19:[0.12,1],22:[0.12,1],25:[0.12,1],32:[0.12,1],8:[0.12,1],1:[0,0],2:[0,0],7:[0,0],20:[0,0],23:[0,0],24:[0,0],27:[0,0],
   28:[0,0],31:[0,0],33:[0,0],55:[0,0],56:[0,0]};
+var INC_NAMES={42:"Anestesia e Sistema Cardiovascular",43:"Anestesia para Neurocirurgia",47:"Anestesia em Pediatria",45:"Choque",46:"Anestesia em Geriatria",41:"Anestesia para Cirurgia Torácica",
+ 37:"Anestesia e Sistema Endócrino",48:"Anestesia para Transplantes",50:"Dor Aguda e Inflamação",52:"Suporte Ventilatório",51:"Dor Crônica",38:"Anestesia em Urgências e no Trauma",
+ 44:"Hipotermia e Hipotensão Arterial Induzida",53:"Qualidade e Segurança em Anestesia",49:"Anestesia para Procedimentos Fora do Centro Cirúrgico",39:"Anestesia para Cirurgia Plástica",
+ 40:"Anestesia Bucomaxilofacial e para Odontologia",4:"Avaliação e Preparo Pré-Anestésico",36:"Anestesia Ambulatorial",18:"Complicações da Anestesia",35:"Anestesia para Oftalmologia",
+ 21:"Monitorização",16:"Parada Cardíaca e Reanimação",30:"Anestesia em Urologia",54:"Gerenciamento do Centro Cirúrgico",15:"Transmissão e Bloqueio Neuromuscular",
+ 9:"Fisiologia e Farmacologia do Sistema Cardiocirculatório",26:"Equilíbrio Hidroeletrolítico e Acidobásico",34:"Anestesia para Otorrinolaringologia",6:"Posicionamento",
+ 10:"Fisiologia e Farmacologia do Sistema Respiratório",29:"Fisiologia e Farmacologia do Sistema Urinário",12:"Farmacologia dos Anestésicos Venosos",13:"Farmacologia dos Anestésicos Inalatórios",
+ 17:"Bloqueios Subaracnóideo e Peridural",3:"Risco Profissional do Anestesiologista",5:"Vias Aéreas",11:"Farmacologia Geral",14:"Farmacologia dos Anestésicos Locais",19:"Recuperação Pós-anestésica",
+ 22:"Sistemas de Administração de Anestesia Inalatória",25:"Bloqueios Periféricos",32:"Anestesia em Ortopedia",8:"Sistema Nervoso Autônomo / Central",1:"Ética Médica e Bioética",
+ 2:"Organização da SBA, Cooperativismo e SUS",7:"Equipamentos",20:"Metodologia Científica",23:"Anestesia Inalatória",24:"Anestesia Venosa",27:"Reposição Volêmica e Transfusão",
+ 28:"Hemostasia e Anticoagulação",31:"Anestesia em Obstetrícia",33:"Anestesia para Cirurgia Abdominal",55:"Medicina Paliativa",56:"Medicina aeroespacial e tratamento hiperbárico"};
+/* Incidência da prova do ME2 (com subtemas), vinda do app do Marcos: [ponto, nome, %, questões, nível 1-4, [[subtema, %, questões]...]] */
+var INC_ME2=[
+ [31,"Anestesia em Obstetrícia",12.53,59,4,[["Doenças Específicas da Gestação",2.12,10],["Anestesia nas Urgências Obstétricas",1.91,9],["Adaptações Fisiológicas da Gravidez e Implicações na Anestesia",1.49,7],["Circulação Uteroplacentária: fluxo uterino, função placentária, troca de gases, transferência placentária e efeito dos anestésicos",1.49,7],["Analgesia para o Parto Normal",1.27,6],["Fisiologia da Dor do Trabalho de Parto",1.06,5],["Anestesia para Cesariana",0.85,4],["Uterotônicos e Vasopressores",0.85,4],["Anestesia na Gestação de Alto Risco",0.64,3],["Anestesia para Cirurgias Fetais",0.64,3],["Anestesia para Intercorrências Não Obstétricas durante a Gravidez",0.64,3],["Técnicas, Cuidados e Complicações",0.42,2],["Doenças Associadas",0.21,1],["Efeitos de Técnicas e Agentes Anestésicos sobre a Evolução do Trabalho de Parto",0,0],["Técnicas, Indicações, Contraindicações e Complicações",0,0]]],
+ [29,"Fisiologia e Farmacologia do Sistema Urinário",8.07,38,4,[["Filtração Glomerular",1.91,9],["Fisiopatologia, Diagnóstico e Tratamento da Insuficiência Renal Aguda",1.70,8],["Anatomia e Fisiologia",0.85,4],["Circulação Renal",0.85,4],["Diuréticos: Farmacologia",0.85,4],["Sistema Renina-angiotensina-aldosterona",0.64,3],["Depuração Plasmática",0.42,2],["Diálise: Implicações Anestésicas",0.42,2],["Mecanismos de Concentração e Diluição, Excreção de Líquidos e outras Substâncias",0.42,2],["Reabsorção e Secreção Tubular",0.42,2],["Proteção Renal",0.21,1]]],
+ [26,"Equilíbrio Hidroeletrolítico e Acidobásico",7.64,36,3,[["Acidose e Alcalose: Metabólica e Respiratória. Homeostasia",1.91,9],["Tratamento dos Desequilíbrios Acidobásicos",1.27,6],["Metabolismo da Água, do Sódio e do Potássio",0.85,4],["Disfunções Hídricas e Eletrolíticas",0.64,3],["Distribuição da Água Corporal e dos Eletrólitos",0.64,3],["Regulação Renal e Pulmonar do Equilíbrio Acidobásico",0.64,3],["Conceito de Osmolaridade e Pressão Osmótica",0.42,2],["Gasometria. Nomogramas",0.42,2],["Sistemas Tampão: Conceito e Fisiologia dos Tampões Orgânicos",0.42,2],["Fisiopatologia e Aspectos Clínicos",0.21,1],["Hormônio Antidiurético e Aldosterona",0.21,1],["Conceito de Ácido e Base. O pH. Equação de Henderson-Hasselbalch",0,0],["Metabolismo Energético",0,0],["Regulação do Volume Intra e Extravascular",0,0]]],
+ [25,"Bloqueios Periféricos",7.43,35,3,[["Membros Inferiores",2.97,14],["Membros Superiores",2.34,11],["Anatomia, Técnicas, Indicações, Contraindicações e Complicações dos Bloqueios Somáticos",1.06,5],["Anestesia Venosa Regional (Bloqueio de Bier)",0.64,3],["Pescoço",0.21,1],["Técnicas para Localização de Nervos Periféricos",0.21,1],["Tronco",0.21,1],["Cabeça",0,0]]],
+ [27,"Reposição Volêmica e Transfusão",7.22,34,3,[["Reposição de Sangue Total e Frações: Indicações, Cuidados e Complicações",2.97,14],["Soluções Cristaloides",1.70,8],["Expansores Plasmáticos e Carreadores de Oxigênio",1.06,5],["Sangue Estocado: Tipos e Alterações",0.64,3],["Alternativas à Transfusão Heteróloga",0.42,2],["Hemoterapia",0.42,2],["Doenças Transmissíveis pelo Sangue",0.21,1],["Grupos e Compatibilidade Sanguínea",0.21,1]]],
+ [33,"Anestesia para Cirurgia Abdominal",6.37,30,3,[["Anestesia para Procedimentos Videolaparoscópicos",2.34,11],["Fisiopatologia da Obesidade",1.70,8],["Cirurgia Bariátrica",1.27,6],["Técnicas e Agentes Anestésicos: Ação sobre o Funcionamento do Sistema Digestivo",0.64,3],["Pacientes com Doenças Sistêmicas com Repercussões Digestivas ou Abdominais (absorção e/ou metabolismo)",0.42,2],["Correção dos Defeitos da Parede Abdominal",0.21,1],["Cirurgias Abdominais Complexas",0.21,1],["Técnicas, Indicações, Contraindicações e Complicações",0.21,1],["Malformações Digestivas Congênitas ou Adquiridas",0,0]]],
+ [30,"Anestesia em Urologia",5.73,27,3,[["Procedimentos Endoscópicos, Laparoscópicos e Robóticos",2.34,11],["Paciente com Insuficiência Renal Crônica",1.91,9],["Litotripsia Extracorpórea e Nefrolitotripsia Percutânea",1.06,5],["Procedimentos Cirúrgicos Urológicos",0.64,3],["Ação de Agentes e Técnicas Anestésicas sobre o Rim",0,0]]],
+ [36,"Anestesia Ambulatorial",5.10,24,3,[["Critérios de Seleção",2.12,10],["Causas de Retardo de Alta e Reinternação",1.06,5],["Critérios de Alta",0.85,4],["Conceito e Organização da Unidade Ambulatorial. Normas Legais",0.85,4],["Técnicas Anestésicas",0.64,3]]],
+ [28,"Hemostasia e Anticoagulação",4.67,22,3,[["Hemostáticos, Anticoagulantes e Antagonistas: Farmacologia, Complicações e Interações",2.12,10],["Provas Laboratoriais e sua Interpretação",1.06,5],["Mecanismo de Coagulação Sanguínea",0.85,4],["Coagulopatias Dilucionais. Fibrinólise e CIVD",0.42,2],["Anemias. Hemofilia. Hipoprotrombinemia. Trombocitopenia",0.21,1],["Conduta Terapêutica e Implicações na Anestesia",0,0]]],
+ [24,"Anestesia Venosa",4.46,21,3,[["Anestesia Alvo-controlada",2.12,10],["Anestesia Venosa Total",1.27,6],["Anestesia Venosa Balanceada",0.42,2],["Complicações",0.42,2],["Técnicas de Administração",0.42,2],["Indicações e Contraindicações",0,0]]],
+ [21,"Monitorização",4.25,20,3,[["Do Sistema Nervoso Central e Periférico",1.49,7],["Cardiovascular",1.27,6],["Da Temperatura Corporal",1.06,5],["Respiratória",0.21,1],["Uso Clínico da Monitorização",0.21,1]]],
+ [22,"Sistemas de Administração de Anestesia Inalatória",4.03,19,3,[["Vaporizadores: Tipos, Funcionamento e Papel da Temperatura Ambiente",1.06,5],["Absorvedores de CO₂: Composição, Tamanho e Características do Grânulo",0.85,4],["Fluxômetros: Tipos e Funcionamento",0.64,3],["Gases Comprimidos. Armazenamento. Usinas Concentradoras",0.42,2],["Leis dos Gases",0.42,2],["Fluxos Laminar e Turbilhonar",0.21,1],["Sistemas de Inalação com e sem Absorção de CO₂; Valvulares e Avalvulares; Altos e Baixos Fluxos",0.21,1],["Cálculos da Concentração de Vapor",0.21,1],["Capacidade e Características do Recipiente",0.21,1],["Cuidados no Manuseio e Troca do Absorvedor de CO₂",0.21,1],["Cinética, Coeficiente de Solubilidade",0,0],["Conceito de Vapor e Pressão de Vapor",0,0],["Física da Vaporização",0,0],["Física dos Gases: Conceitos e Propriedades",0,0],["Indicadores e Reações Químicas",0,0],["Número de Reynolds e Lei de Poiseuille",0,0],["Princípio de Venturi",0,0]]],
+ [35,"Anestesia para Oftalmologia",3.82,18,2,[["Reflexo Oculocardíaco: Fisiopatologia, Fatores, Complicações, Prevenção e Tratamento",1.49,7],["Técnicas Anestésicas: Indicações, Contraindicações e Complicações",1.49,7],["Paciente com Lesão Penetrante do Globo Ocular",0.64,3],["Fatores que Modificam a Pressão Intraocular (PIO)",0.42,2],["Anatomia e Fisiologia do Olho",0,0]]],
+ [34,"Anestesia para Otorrinolaringologia",3.40,16,2,[["Cirurgia com Laser",1.06,5],["Cirurgia da Laringe",0.85,4],["Cirurgia do Ouvido",0.85,4],["Cirurgia do Nariz e da Faringe",0.64,3],["Laringectomia Total",0.21,1],["Trauma de Laringe",0,0]]],
+ [20,"Metodologia Científica",3.18,15,2,[["Estatística Aplicada à Medicina",1.49,7],["Planejamento da Pesquisa",0.85,4],["Protocolo de Pesquisa",0.42,2],["Erro Estatístico Tipo I e Tipo II",0.42,2],["Tipos de Publicação. Indexação",0.42,2],["Pesquisa no Homem e no Animal",0,0],["Representações Gráficas",0,0],["Consentimento Livre e Esclarecido",0,0],["Fontes de Financiamento",0,0],["Normas Legais (Helsinque, Legislação Federal)",0,0],["Tamanho do Efeito: Estimativa e Interpretação",0,0],["Testes Paramétricos e Não Paramétricos",0,0]]],
+ [32,"Anestesia em Ortopedia",2.97,14,2,[["Técnicas, Cuidados, Indicações e Complicações",1.27,6],["Cirurgia de Coluna",1.06,5],["Quadril, Joelho e Ombro: Fraturas, Artroplastias e Artroscopias",0.64,3],["Outras Cirurgias de Membros. Grandes Próteses",0,0]]],
+ [23,"Anestesia Inalatória",1.70,8,1,[["Complicações: Diagnóstico, Prevenção e Tratamento",0.42,2],["Avaliação Clínica dos Níveis de Anestesia",0.42,2],["Mecanismos de Ação da Anestesia Inalatória: Teorias",0.42,2],["Indicações e Contraindicações",0.21,1],["Técnicas de Administração",0.21,1]]]
+];
 function pontoNum(str){ var m=/ponto[\s\-]*(\d+)/i.exec(str||""); return m?+m[1]:null; }
 function deckPonto(d){ return pontoNum(d.sourceId)||pontoNum(d.name)||pontoNum(catLabel(d.category)); }
 function incOf(n){ return n!=null && INC[n] ? INC[n] : null; }
@@ -2764,7 +2818,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="14 (21/12/2026)";
+var APP_VERSION="15 (21/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -2780,7 +2834,7 @@ function subfolders(paths, prefix){
   });
   out.sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); });
   var fp=function(c){ var l=catLabel(c); return /^ponto\s*\d+$/i.test(l)?pontoNum(l):null; };
-  return out.sort(byInc(fp));
+  return fsortOf(prefix)==="inc" ? out.sort(byInc(fp)) : out;
 }
 function decksUnder(cat){ return db.decks.filter(function(d){ return isUnder(d.category,cat); }); }
 function folderBtn(cat){
@@ -2798,7 +2852,7 @@ function viewCat(){
   if(!state.cat||!decksUnder(state.cat).length) return go("home");
   var up=catParent(state.cat);
   setHeader(catLabel(state.cat), up?"cat:"+up:"home");
-  var h='<div class="list">';
+  var h=sortBar(state.cat)+'<div class="list">';
   subfolders(categories(),state.cat).forEach(function(c){ h+=folderBtn(c); });
   decksIn(state.cat).forEach(function(d){ h+=deckBtn(d); });
   h+='</div><div class="row"><button class="btn" data-act="newdeck">+ Novo baralho em '+esc(catLabel(state.cat))+'</button></div>';
@@ -2873,13 +2927,108 @@ function answer(g){
   var c=cardById(session.queue[0]); if(!c) return;
   var d=deckById(c.deckId);
   if(c.state==="new"){ var t=todayStr(); if(!d.newLog||d.newLog.date!==t) d.newLog={date:t,count:0}; d.newLog.count++; }
-  var x=schedule(c,g,false); x.mod=Date.now(); d.mod=x.mod; db.cards[db.cards.indexOf(c)]=x; save();
+  var x=schedule(c,g,false); x.mod=Date.now(); d.mod=x.mod; if(g===1){ x.errIn=true; x.errN=(x.errN||0)+1; x.errLast=x.mod; } db.cards[db.cards.indexOf(c)]=x; save();
   session.queue.shift();
   if(x.state==="learning" && x.due<=endOfToday()){
     // volta depois de alguns outros cards (nunca logo em seguida, se houver outros)
     var pos = Math.min(session.queue.length, g===1?3:6); session.queue.splice(pos,0,x.id);
   }
   session.done++; session.showBack=false; render();
+}
+
+function sortBar(cat){
+  var mode=fsortOf(cat);
+  return '<div class="chips"><span class="small muted" style="align-self:center">Ordem:</span>'+
+    '<button class="chip'+(mode==="inc"?' on':'')+'" data-act="fsort" data-cat="'+esc(cat||"")+'" data-s="inc">🔥 Por incidência</button>'+
+    '<button class="chip'+(mode==="ponto"?' on':'')+'" data-act="fsort" data-cat="'+esc(cat||"")+'" data-s="ponto">Por ponto</button></div>';
+}
+/* ---------- tela de incidência ---------- */
+var INC_LV={4:["Altíssima","#d63a3a"],3:["Alta","#e0701a"],2:["Média","#b8900f"],1:["Baixa","#2e8b57"]};
+function incPct(p){ return String(p).replace(".",","); }
+function incRows(){
+  if(state.incTab==="me2") return INC_ME2.map(function(t){ return {p:t[0],name:t[1],pct:t[2],q:t[3],lv:t[4],subs:t[5]}; });
+  return Object.keys(INC).map(Number).filter(function(p){ return INC[p][1]>0; }).sort(function(a,b){ return INC[b][0]-INC[a][0] || a-b; })
+    .map(function(p){ return {p:p,name:INC_NAMES[p]||"",pct:INC[p][0],q:INC[p][1],lv:incLevel(INC[p][0]),subs:null}; });
+}
+function viewInc(){
+  setHeader("Incidência de temas","home");
+  var tab=state.incTab==="me2"?"me2":"me3";
+  var h='<div class="chips"><button class="chip'+(tab==="me3"?' on':'')+'" data-act="inctab" data-t="me3">Prova ME3 (sua)</button><button class="chip'+(tab==="me2"?' on':'')+'" data-act="inctab" data-t="me2">Prova ME2 (com subtemas)</button></div>'+
+    '<p class="small muted" style="margin-top:0">'+(tab==="me3"?'Quanto cada ponto caiu nas provas analisadas (dados que você enviou). Toque num ponto para ver os seus baralhos dele.':'Dados da prova do ME2, com subtemas (do app do Marcos). Toque num ponto para ver os subtemas.')+'</p><div class="list">';
+  incRows().forEach(function(t,i){
+    var lv=INC_LV[t.lv], open=state.incOpen===t.p;
+    h+='<div class="deck inc" style="border-left:4px solid '+lv[1]+'"><button class="inc-h" data-act="incopen" data-p="'+t.p+'"><span class="inc-r">'+(i+1)+'</span><span class="inc-t"><span class="inc-lv" style="color:'+lv[1]+'">● '+lv[0]+' incidência</span><b>P'+t.p+' · '+esc(t.name)+'</b><span class="small muted">'+(t.q?t.q+' questões analisadas':'')+'</span></span><span class="inc-p">'+incPct(t.pct)+'%<small>'+(open?'▲':'▼')+'</small></span></button>';
+    if(open){
+      if(t.subs){
+        if(!t.subs.length) h+='<p class="small muted">Sem detalhe de subtemas.</p>';
+        else { h+='<div class="inc-subs">'; t.subs.forEach(function(s){ var c=s[1]>=2?INC_LV[2][1]:INC_LV[1][1]; if(!s[2]) c="var(--muted)";
+          h+='<div class="inc-s"><span class="dot" style="background:'+c+'"></span><span class="inc-sn">'+esc(s[0])+'</span><span class="inc-sp">'+incPct(s[1])+'%<small>'+s[2]+' '+(s[2]===1?'questão':'questões')+'</small></span></div>'; }); h+='</div>'; }
+      }
+      var ds=db.decks.filter(function(d){ return deckPonto(d)===t.p; });
+      if(ds.length){ h+='<div class="small muted" style="margin:10px 0 4px">Seus baralhos deste ponto:</div>'; ds.forEach(function(d){ h+='<button class="chip" style="margin:0 6px 6px 0" data-act="open" data-id="'+d.id+'">'+esc(d.name)+'</button>'; }); }
+      else h+='<p class="small muted">Você ainda não adicionou baralhos deste ponto.</p>';
+    }
+    h+='</div>';
+  });
+  app.innerHTML=h+'</div>';
+  if(state.incScroll){ var el=document.querySelector('[data-p="'+state.incScroll+'"]'); state.incScroll=null; if(el) setTimeout(function(){ window.scrollTo(0, el.getBoundingClientRect().top+window.scrollY-70); },0); }
+}
+/* ---------- caderno de erros ---------- */
+function errCards(cat){
+  return db.cards.filter(function(c){
+    if(!c.errIn || !noteById(c.noteId)) return false;
+    if(!cat) return true; var d=deckById(c.deckId); return d && (catLabel(d.category)||"Sem pasta")===cat;
+  });
+}
+function errSorted(){
+  var cs=errCards(state.errCat||"");
+  if(state.errSort==="mais") cs.sort(function(a,b){ return (b.errN||0)-(a.errN||0) || (b.errLast||0)-(a.errLast||0); });
+  else cs.sort(function(a,b){ return (b.errLast||0)-(a.errLast||0); });
+  return cs;
+}
+function fmtDate(t){ if(!t) return ""; var d=new Date(t); return pad(d.getDate())+"/"+pad(d.getMonth()+1); }
+function viewErrors(){
+  setHeader("Caderno de erros","home");
+  var all=errCards(""), cats={};
+  all.forEach(function(c){ var d=deckById(c.deckId); cats[(d&&catLabel(d.category))||"Sem pasta"]=1; });
+  var ck=Object.keys(cats).sort(function(a,b){ return a.localeCompare(b,"pt-BR",{numeric:true}); });
+  if(state.errCat && !cats[state.errCat]) state.errCat="";
+  if(!all.length){ app.innerHTML='<div class="done"><div class="emoji">📕</div><h2>Caderno vazio</h2><p class="muted">Todo card que você marcar como <b>Errei</b> no estudo aparece aqui, para revisar depois.</p></div>'; return; }
+  var cs=errSorted(), h='';
+  if(ck.length>1){ h+='<div class="chips"><button class="chip'+(!state.errCat?' on':'')+'" data-act="errcat" data-cat="">Todas ('+all.length+')</button>';
+    ck.forEach(function(k){ h+='<button class="chip'+(state.errCat===k?' on':'')+'" data-act="errcat" data-cat="'+esc(k)+'">📁 '+esc(k)+' ('+errCards(k).length+')</button>'; }); h+='</div>'; }
+  h+='<button class="btn primary big" data-act="errstudy">Estudar o caderno ('+cs.length+')</button>';
+  h+='<div class="chips"><span class="small muted" style="align-self:center">Ordem:</span><button class="chip'+(state.errSort!=="mais"?' on':'')+'" data-act="errsort" data-s="rec">Mais recentes</button><button class="chip'+(state.errSort==="mais"?' on':'')+'" data-act="errsort" data-s="mais">Mais errados</button></div>';
+  h+='<div class="box" style="padding:0">';
+  cs.forEach(function(c){
+    var ch=cardHTML(c), d=deckById(c.deckId), open=state.errOpen===c.id;
+    h+='<div class="eitem"><button class="citem" data-act="erropen" data-id="'+c.id+'"><div class="q">'+esc(stripHTML(ch.front)||"(imagem)")+'</div>'+
+      '<div class="s">'+esc(d?d.name:"")+' · <span class="err-n">errou '+(c.errN||1)+'x</span> · último em '+fmtDate(c.errLast)+'</div></button>';
+    if(open) h+='<div class="eopen content">'+(ch.cloze?'<div class="back">'+ch.back+'</div>':'<div class="front">'+ch.front+'</div><hr style="border:0;border-top:1px dashed var(--line)"><div class="back ans">'+ch.back+'</div>')+expHTML(ch.extra)+
+        '<div class="row"><button class="btn" data-act="errout" data-id="'+c.id+'">✓ Já aprendi, tirar do caderno</button></div></div>';
+    h+='</div>';
+  });
+  h+='</div><p class="small muted center">Toque num card para ver a resposta. Estudar o caderno não muda a programação das revisões.</p>';
+  app.innerHTML=h; hydrate(app);
+}
+function viewErrStudy(){
+  setHeader("Caderno de erros","errors");
+  var es=state.errSess; if(!es) return go("errors");
+  es.queue=es.queue.filter(function(id){ var c=cardById(id); return c && c.errIn && noteById(c.noteId); });
+  if(!es.queue.length){
+    app.innerHTML='<div class="done"><div class="emoji">📕</div><h2>Caderno revisado</h2><p class="muted">'+es.out+' '+(es.out===1?'card saiu':'cards saíram')+' do caderno · '+es.kept+' '+(es.kept===1?'continua':'continuam')+'.</p><button class="btn primary" data-act="errors">Voltar ao caderno</button></div>';
+    return;
+  }
+  var c=cardById(es.queue[0]), ch=cardHTML(c), d=deckById(c.deckId);
+  var h='<div class="counter"><span>'+es.queue.length+' no caderno</span> · <span class="muted">'+esc(d?d.name:"")+'</span> · <span style="color:var(--g1)">errou '+(c.errN||1)+'x</span></div>'+
+    '<div class="flash content" data-act="errflip">'+(ch.star?'<div class="star">⭐ Mais cobrado</div>':'');
+  if(!es.showBack) h+='<div class="front">'+ch.front+'</div>';
+  else if(ch.cloze) h+='<div class="back">'+ch.back+'</div>'+expHTML(ch.extra);
+  else h+='<div class="front">'+ch.front+'</div><hr><div class="back ans">'+ch.back+'</div>'+expHTML(ch.extra);
+  h+='</div>';
+  if(!es.showBack) h+='<button class="btn primary big" style="margin-top:14px" data-act="errflip">Mostrar resposta</button>';
+  else h+='<div class="row" style="margin-top:14px"><button class="btn" style="color:var(--g1)" data-act="errnext" data-k="keep">Ainda erro<br><small class="muted">fica no caderno</small></button><button class="btn" style="color:var(--g4)" data-act="errnext" data-k="out">Já sei<br><small class="muted">sai do caderno</small></button></div>';
+  app.innerHTML=h; hydrate(app);
 }
 
 /* ---------- editor (estilo Anki) ---------- */
@@ -3090,6 +3239,7 @@ function drawReady(){
   var h='';
   var installed=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }).length;
   if(!show && installed) h+='<div class="row"><button class="btn" data-act="updateall">Atualizar todos os baralhos adicionados ('+installed+')</button></div>';
+  if(show) h+=sortBar(show);
   if(subs.length){
     h+='<p class="small muted">Escolha a pasta.</p><div class="list">';
     subs.forEach(function(c){
@@ -3101,8 +3251,10 @@ function drawReady(){
     h+='</div>';
   }
   if(!direct.length){ app.innerHTML=h+readyFileBox(); bindPackFile(); return; }
-  h+='<p class="small muted">Feitos a partir das suas apostilas. Toque para adicionar; depois disso funcionam sem internet.</p><div class="list">';
-  readyList.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){ return byInc(function(x){ return pontoNum(x.p.id)||pontoNum(x.p.name); })(a,b); }).forEach(function(o){
+  var missing=direct.filter(function(p){ return !db.decks.some(function(d){ return d.sourceId===p.id; }); }).length;
+  h+='<p class="small muted">Feitos a partir das suas apostilas. Toque para adicionar; depois disso funcionam sem internet.</p>'+
+    (missing>1?'<button class="btn primary big" data-act="getallpacks">⬇︎ Adicionar todos desta pasta ('+missing+')</button>':'')+'<div class="list">';
+  readyList.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){ var f=function(x){ return pontoNum(x.p.id)||pontoNum(x.p.name); }; return fsortOf(show)==="inc"?byInc(f)(a,b):byPontoNum(f)(a,b); }).forEach(function(o){
     var p=o.p, i=o.i;
     if(catOf(p)!==show) return;
     var have=db.decks.some(function(d){ return d.sourceId===p.id; });
@@ -3222,11 +3374,11 @@ function buildPayload(){
   db.cards.forEach(function(c){
     if(c.state==="new" && !c.reps) return; // card nunca estudado não precisa viajar
     var k=nk[c.noteId]; if(!k) return;
-    P.cards[k+"|"+c.ord]=[CSTATE[c.state]||0,c.due||0,c.iv||0,c.ease||2.5,c.reps||0,c.sr||0,c.lapses||0,c.mod||0];
+    var a=[CSTATE[c.state]||0,c.due||0,c.iv||0,c.ease||2.5,c.reps||0,c.sr||0,c.lapses||0,c.mod||0]; if(c.errN||c.errIn) a.push(c.errIn?1:0,c.errN||0,c.errLast||0); P.cards[k+"|"+c.ord]=a;
   });
   return P;
 }
-function strip(v){ if(v==null) return ""; if(Array.isArray(v)) return JSON.stringify(v.slice(0,7)); var o={}; for(var k in v) if(k!=="mod") o[k]=v[k]; return JSON.stringify(o); }
+function strip(v){ if(v==null) return ""; if(Array.isArray(v)) return JSON.stringify(v.slice(0,7).concat(v.slice(8))); var o={}; for(var k in v) if(k!=="mod") o[k]=v[k]; return JSON.stringify(o); }
 function modOf(v){ return v==null?0:(Array.isArray(v)?(v[7]||0):(v.mod||0)); }
 function pick(l,r){ // os dois aparelhos mudaram: vale o mais recente
   if(l==null) return r; if(r==null) return l;
@@ -3301,7 +3453,7 @@ function applyPayload(M, L){
       var cur=C.cards[k];
       if(v==null){ if(cur==null) return; var s=newSched(); for(var f in s) c[f]=s[f]; c.mod=0; changed=true; return; }
       if(strip(cur)===strip(v)) return;
-      c.state=CSTATE_R[v[0]]||"new"; c.due=v[1]||null; c.iv=v[2]; c.ease=v[3]; c.reps=v[4]; c.sr=v[5]; c.lapses=v[6]; c.mod=v[7]||0; changed=true;
+      c.state=CSTATE_R[v[0]]||"new"; c.due=v[1]||null; c.iv=v[2]; c.ease=v[3]; c.reps=v[4]; c.sr=v[5]; c.lapses=v[6]; c.mod=v[7]||0; c.errIn=!!v[8]; c.errN=v[9]||0; c.errLast=v[10]||0; changed=true;
     });
     if(M.settings && strip(M.settings)!==strip(C.settings) && strip(C.settings)===strip(L.settings)){ db.settings.examDate=M.settings.examDate||""; db.settings.mod=M.settings.mod||0; changed=true; }
     return changed;
@@ -3529,6 +3681,34 @@ var actions={
   syncconnect:function(){ connectSync(document.getElementById("synctok").value); },
   syncnow:function(){ syncNow(true); },
   syncqr:function(){ showSyncQR(); },
+  errors:function(){ go("errors",{errOpen:null}); },
+  inc:function(){ go("inc",{incOpen:null}); },
+  inctab:function(ds){ go("inc",{incTab:ds.t,incOpen:null}); },
+  incopen:function(ds){ var p=+ds.p; state.incOpen = state.incOpen===p ? null : p; state.incScroll=state.incOpen; render(); },
+  errcat:function(ds){ go("errors",{errCat:ds.cat,errOpen:null}); },
+  errsort:function(ds){ go("errors",{errSort:ds.s}); },
+  fsort:function(ds){ db.settings.folderSort=db.settings.folderSort||{}; db.settings.folderSort[ds.cat]=ds.s; save(); if(state.view==="ready" && readyList) drawReady(); else render(); },
+  erropen:function(ds){ state.errOpen = state.errOpen===ds.id ? null : ds.id; render(); },
+  errout:function(ds){ var c=cardById(ds.id); if(c){ c.errIn=false; c.mod=Date.now(); save(); toast("Tirado do caderno."); } state.errOpen=null; render(); },
+  errstudy:function(){ var q=errSorted().map(function(c){return c.id;}); if(!q.length) return; go("errstudy",{errSess:{queue:q,showBack:false,out:0,kept:0}}); },
+  errflip:function(){ var es=state.errSess; if(es && !es.showBack){ es.showBack=true; render(); } },
+  errnext:function(ds){ var es=state.errSess, c=cardById(es.queue[0]); if(!c) return;
+    if(ds.k==="out"){ c.errIn=false; c.mod=Date.now(); es.out++; save(); } else es.kept++;
+    es.queue.shift(); es.showBack=false; render(); window.scrollTo(0,0); },
+  getallpacks:function(){
+    if(window.__busyAll) return;
+    var show=state.readyCat||"";
+    var inCat=readyList.filter(function(p){ return (p.category||"Outros")===show; });
+    var todo=inCat.filter(function(p){ return !db.decks.some(function(d){ return d.sourceId===p.id; }); });
+    if(!todo.length){ toast("Todos já estão adicionados."); return; }
+    window.__busyAll=true; var ok=0, fail=0, i=0;
+    var next=function(){
+      if(i>=todo.length){ window.__busyAll=false; save(true); toast(fail?ok+" adicionados, "+fail+" com erro. Confira a internet e toque de novo.":ok+" baralhos adicionados!"); drawReady(); return; }
+      var p=todo[i++]; toast("Baixando "+i+" de "+todo.length+"…");
+      fetch("decks/"+p.file).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(p.category) j.category=p.category; return installPack(j,true); }).then(function(){ ok++; },function(){ fail++; }).then(next);
+    };
+    next();
+  },
   syncrecover:function(){ showRecover(); },
   syncoff:function(){ ask("Desligar a sincronização neste aparelho? Os cards e o progresso daqui continuam; só param de ser enviados e recebidos.",{ok:"Desligar"}).then(function(ok){ if(!ok) return; setSyncCfg(null); idbDel("kv","syncBase"); syncStatus=""; toast("Sincronização desligada."); render(); }); }
 };
