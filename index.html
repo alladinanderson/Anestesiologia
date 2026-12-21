@@ -2845,7 +2845,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="18 (21/12/2026)";
+var APP_VERSION="19 (21/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3331,21 +3331,28 @@ function installPack(p, silent){
   Object.keys(media).forEach(function(k){ var b=dataURLtoBlob(media[k]); if(b) jobs.push(idbPut("media", pre+k, b)); });
   return Promise.all(jobs).then(function(){
     var fix=function(h){ return sanitize((h||"").replace(/src="media:([^"]+)"/g, function(_,f){ return 'data-media="'+pre+f+'"'; })); };
-    var d=db.decks.filter(function(x){ return x.sourceId && x.sourceId===p.id; })[0], added=0, updated=0;
+    var d=db.decks.filter(function(x){ return x.sourceId && x.sourceId===p.id; })[0], added=0, updated=0, kept=0;
     if(!d){ d={id:uid(), name:p.name, created:Date.now(), newPerDay:p.newPerDay||20, newLog:{date:"",count:0}, sourceId:p.id, category:p.category||""}; db.decks.push(d); }
     else if(p.category && (!d.category || OLD_CATS[d.category])) d.category=p.category;
     var t=Date.now();
     p.notes.forEach(function(x,i){
       var key=x.key||String(i), f=fix(x.front), b=fix(x.back), e=fix(x.extra);
       var n=db.notes.filter(function(nn){ return nn.deckId===d.id && nn.key===key; })[0];
-      if(n){ if(n.edited) return; if(n.front!==f||n.back!==b||(n.extra||"")!==e||n.star!==!!x.star){ n.front=f; n.back=b; n.extra=e; n.star=!!x.star; syncCards(n); updated++; } }
-      else { n=addNote(d.id,f,b,x.star,t+i,e); n.key=key; added++; }
+      var src=txtHash(f,b,e);
+      if(n){
+        if(n.edited){ n.src=n.src||src; return; }
+        var cur=txtHash(n.front,n.back,n.extra);
+        // texto diferente do que veio do catálogo = edição dele (também as feitas antes da versão 10, sem a marca): guardar e nunca sobrescrever
+        if(cur!==(n.src||src)){ n.edited=true; n.src=n.src||src; n.mod=n.mod||t; kept++; return; }
+        n.src=src;
+        if(n.front!==f||n.back!==b||(n.extra||"")!==e||n.star!==!!x.star){ n.front=f; n.back=b; n.extra=e; n.star=!!x.star; syncCards(n); updated++; } }
+      else { n=addNote(d.id,f,b,x.star,t+i,e); n.key=key; n.src=src; added++; }
     });
     d.version=p.version||"";
     save(true);
-    if(silent) return;
+    if(silent) return {added:added,updated:updated,kept:kept};
     var nc=cardsOf(d.id).length;
-    toast(added?"Baralho adicionado: "+nc+" cards":(updated?updated+" cards atualizados":"Já estava atualizado"));
+    toast(added?"Baralho adicionado: "+nc+" cards":(updated?updated+" cards atualizados":"Já estava atualizado")+(kept?" · "+kept+" editados por você preservados":""));
     go("deck",{deckId:d.id,q:""});
   });
 }
@@ -3417,6 +3424,7 @@ function gh(path, opt, token){
   return fetch("https://api.github.com"+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"})
     .then(function(r){ if(!r.ok){ var e=new Error("http "+r.status); e.status=r.status; throw e; } return r.json(); });
 }
+function txtHash(f,b,e){ var s=(f||"")+"\u0001"+(b||"")+"\u0001"+(e||""), h=5381; for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36)+"."+s.length; }
 function deckKey(d){ return d.sourceId ? "s:"+d.sourceId : "u:"+d.id; }
 function noteKey(n, dmap){ var d=dmap[n.deckId]; return (n.key && d && d.sourceId) ? "s:"+d.sourceId+"|"+n.key : "u:"+n.id; }
 var CSTATE={new:0,learning:1,review:2}, CSTATE_R=["new","learning","review"];
@@ -3679,13 +3687,13 @@ var actions={
   },
   newdeck:function(){ ask("Nome do novo baralho:",{input:"",ok:"Criar"}).then(function(n){ if(!n||!n.trim()) return; var d={id:uid(),mod:Date.now(),name:n.trim(),created:Date.now(),newPerDay:20,newLog:{date:"",count:0},category:state.view==="cat"?(state.cat||""):""}; db.decks.push(d); save(); go("deck",{deckId:d.id,q:""}); }); },
   updateall:function(){
-    var list=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }), i=0, fail=0;
+    var list=readyList.filter(function(p){ return db.decks.some(function(d){ return d.sourceId===p.id; }); }), i=0, fail=0, kept=0;
     var next=function(){
-      if(i>=list.length){ go("home"); toast(fail?("Atualizados "+(list.length-fail)+" de "+list.length+". Confira a internet."):(list.length+" baralhos atualizados.")); return; }
+      if(i>=list.length){ go("home"); toast(fail?("Atualizados "+(list.length-fail)+" de "+list.length+". Confira a internet."):(list.length+" baralhos atualizados.")+(kept?" "+kept+" cards editados por você foram preservados.":"")); return; }
       var p=list[i++]; toast("Atualizando "+i+" de "+list.length+"…");
       fetch("decks/"+p.file,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
-        .then(function(j){ if(p.category) j.category=p.category; return installPack(j); })
-        .catch(function(){ fail++; }).then(next);
+        .then(function(j){ if(p.category) j.category=p.category; return installPack(j,true); })
+        .then(function(r){ if(r) kept+=r.kept||0; },function(){ fail++; }).then(next);
     };
     next();
   },
