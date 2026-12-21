@@ -1,0 +1,27 @@
+# Alladin Flash Cards (app offline de flashcards)
+
+PWA de flashcards publicada no GitHub Pages: https://alladinanderson.github.io/Anestesiologia/ (branch `main` = publicado; o deploy leva 1 a 2 minutos).
+O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português; responda em português, em linguagem simples.
+
+## Arquivos
+- `index.html`: o app inteiro (HTML, CSS e JS num só arquivo; inclui a biblioteca qrcode-generator, MIT, embutida).
+- `sw.js`: service worker (rede primeiro, cópia guardada quando offline).
+- `decks/`: baralhos prontos (`index.json` + um `.json` por baralho, com imagens em base64). Pastas: Anestesiologia › AnestReview Cards (ME2/ME3) e SBA Cards (ME2/ME3).
+- Dados do usuário ficam no IndexedDB do aparelho (`flashcards`, stores `kv` e `media`).
+
+## Regras ao mudar o app
+- A cada publicação, subir juntos `APP_VERSION` (index.html) e `CACHE` (sw.js). Ele confere a versão em Ajustes.
+- Nunca alterar letras gregas nem colocar texto em caixa alta (troca β por B e causa erro de estudo).
+- Card: pergunta 22px em negrito; resposta 19px normal.
+- Atualizar baralho pronto não pode sobrescrever card editado por ele (`note.edited`).
+- Testar antes de publicar (ex.: playwright-core + Chrome headless, servindo a pasta com `python3 -m http.server`; `?test` expõe `window.__fc`).
+
+## Sincronização (desde a versão 8)
+- Gist privado na conta GitHub dele, arquivo `flashcards-sync.json` (+ `media-img-*.jpg` para imagens dos cards próprios).
+- Chave: token **classic** com escopo `gist` (fine-grained `github_pat_` não funciona com Gist), guardada em localStorage `fc-sync`.
+- Mescla em 3 vias contra a base em IDB `kv/syncBase`. Conflito: maior `mod` (timestamp); empate em progresso = mais revisões; empate em texto/baralho = fica o da nuvem.
+- Baralhos prontos viajam só como referência (`sourceId`) e são reinstalados do catálogo; viajam só cards próprios ou editados e o progresso dos cards já estudados.
+- Ajustes tem: Conectar, QR code para o celular, Sincronizar agora, Desligar, Recuperar textos editados (histórico de revisões do Gist).
+
+## Pendente em 2026-12-21
+- Conectar o celular falhou com "chave recusada"; a versão 13 mostra a causa exata (tipo de chave, permissão gist, chave incompleta).
