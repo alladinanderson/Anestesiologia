@@ -16,6 +16,9 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 - Atualizar baralho pronto não pode sobrescrever card editado por ele (`note.edited`).
 - Testar antes de publicar (ex.: playwright-core + Chrome headless, servindo a pasta com `python3 -m http.server`; `?test` expõe `window.__fc`).
 
+## Incidência (versão 14)
+- Tabela `INC` no index.html: % da prova e nº de questões por ponto (dados do Alladin, 21/12/2026). Baralhos e pastas "Ponto N" mostram a incidência e são ordenados do mais cobrado ao menos cobrado.
+
 ## Sincronização (desde a versão 8)
 - Gist privado na conta GitHub dele, arquivo `flashcards-sync.json` (+ `media-img-*.jpg` para imagens dos cards próprios).
 - Chave: token **classic** com escopo `gist` (fine-grained `github_pat_` não funciona com Gist), guardada em localStorage `fc-sync`.
