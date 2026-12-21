@@ -24,6 +24,10 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 - Tela "Incidência de temas": aba ME3 (tabela `INC` + subtemas `INC_SUBS` dos pontos 37-54, prints do Alladin) e aba ME2 (`INC_ME2`, com subtemas, do repo marcosdelmonego-cmd/flashcardsMR2provasba2026).
 - Ordem por pasta: "Por incidência" (padrão) ou "Por ponto" (`db.settings.folderSort`). "Adicionar todos desta pasta" em Baralhos prontos.
 
+## Subtema de cada card (versão 18)
+- `INC_RULES` no index.html: palavras-chave (texto sem acento, minúsculo) por subtema dos pontos 37-54, na mesma ordem de `INC_SUBS`. `subOfNote(n,p)` escolhe o subtema com mais termos diferentes; guarda o resultado por card até o texto mudar.
+- Bolinha na cor da incidência do subtema (`INC_LV`) no card (linha abaixo da pílula do ponto), na lista do baralho (com ordem "Subtemas mais cobrados primeiro") e no caderno de erros. Cobertura em 21/12/2026: 83% dos cards ME3 (sem bolinha = não reconhecido).
+
 ## Sincronização (desde a versão 8)
 - Gist privado na conta GitHub dele, arquivo `flashcards-sync.json` (+ `media-img-*.jpg` para imagens dos cards próprios).
 - Chave: token **classic** com escopo `gist` (fine-grained `github_pat_` não funciona com Gist), guardada em localStorage `fc-sync`.
