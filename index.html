@@ -2791,6 +2791,27 @@ var INC_NAMES={42:"Anestesia e Sistema Cardiovascular",43:"Anestesia para Neuroc
  22:"Sistemas de Administração de Anestesia Inalatória",25:"Bloqueios Periféricos",32:"Anestesia em Ortopedia",8:"Sistema Nervoso Autônomo / Central",1:"Ética Médica e Bioética",
  2:"Organização da SBA, Cooperativismo e SUS",7:"Equipamentos",20:"Metodologia Científica",23:"Anestesia Inalatória",24:"Anestesia Venosa",27:"Reposição Volêmica e Transfusão",
  28:"Hemostasia e Anticoagulação",31:"Anestesia em Obstetrícia",33:"Anestesia para Cirurgia Abdominal",55:"Medicina Paliativa",56:"Medicina aeroespacial e tratamento hiperbárico"};
+/* Subtemas da prova ME3 (prints do Alladin, 21/12/2026): [subtema, % da prova, questões] */
+var INC_SUBS={
+ 42:[["Circulação Extracorpórea",1.43,12],["Cirurgias Valvares",1.43,12],["Anestesia para Cirurgia Cardíaca",1.31,11],["Anestesia para Cirurgia Vascular",1.19,10],["Marca-passo e Cardioversão",0.83,7],["Anestesia no Cardiopata para Cirurgia Não Cardíaca",0.71,6],["Cardiopatias Congênitas",0.71,6],["Anestesia no Laboratório de Hemodinâmica",0.48,4],["Suporte Mecânico à Circulação",0.48,4],["Revascularização do Miocárdio",0.36,3],["Aneurismectomia",0.12,1],["Proteção miocárdica",0.12,1],["Traumatismo Cardíaco",0,0]],
+ 43:[["Fisiologia Intracraniana. Edema Cerebral. Controle da Pressão Intracraniana",4.16,35],["Monitorização, Posicionamento, Técnicas Anestésicas e Complicações",1.66,14],["Proteção Cerebral",1.43,12],["Farmacologia dos Principais Fármacos Utilizados em Anestesia sobre o SNC",1.07,9],["Anestesia para Procedimentos Supra e Infratentoriais",0.48,4],["Anestesia para Neurocirurgia Pediátrica",0.36,3],["Anestesia para Cirurgia Estereotáxica",0.24,2],["Anestesia para Procedimentos no Laboratório de Hemodinâmica",0.24,2],["Anestesia para Procedimentos Neurofuncionais",0.12,1],["Anestesia para Cirurgia da Hipófise",0,0]],
+ 47:[["Peculiaridades Anatômicas e Fisiológicas do Recém-nascido e da Criança",3.8,32],["Anestesia para as Principais Malformações e Doenças da Criança e do Neonato",1.07,9],["Avaliação e Preparo Pré-anestésico",1.07,9],["Monitorização e Ventilação",0.83,7],["Anestesia Geral e Regional. Técnicas e Farmacologia",0.59,5],["Hidratação e Reposição",0.59,5],["Fisiopatologia Fetal e Neonatal. Equilíbrio Acidobásico e Hidroeletrolítico Fetal e Neonatal",0.48,4],["Analgesia Pós-operatória",0.24,2],["Reanimação Neonatal",0.24,2],["Anestesia em Pediatria",0.12,1]],
+ 45:[["Tratamento",1.54,13],["Classificação",1.43,12],["Fisiopatologia",1.19,10],["Monitorização",1.07,9],["Síndrome da Resposta Inflamatória Sistêmica",0.95,8],["Síndrome da Falência de Múltiplos Órgãos",0.24,2],["Conceito",0.12,1]],
+ 46:[["Fisiologia do Envelhecimento",3.56,30],["Farmacologia dos agentes anestésicos no paciente idoso",0.95,8],["Disfunção Cognitiva Pós-operatória",0.83,7],["Avaliação e Preparo Pré-operatório do Paciente Idoso",0.36,3]],
+ 41:[["Anestesia Monopulmonar",2.61,22],["Preparo do Paciente: Gasometria, Espirometria, Relação V/Q",0.83,7],["Posicionamento: Alterações Hemodinâmicas e Ventilatórias",0.59,5],["Complicações Pós-operatórias. Prevenção e Tratamento",0.48,4],["Anestesia para Mediastinoscopia e Toracoscopia",0.36,3],["Tubos Endobrônquicos e Bloqueio Brônquico",0.24,2],["Anestesia para Procedimentos Cirúrgicos sobre os Pulmões, os Brônquios e a Traqueia",0.12,1],["Fisiologia do Tórax Aberto",0.12,1]],
+ 37:[["Anestesia no Hiper e Hipotireoidismo",1.07,9],["Estresse Anestésico-cirúrgico na Função do Eixo Hipotálamo-hipofisário e Hipófise-córtico-adrenal",1.07,9],["Anestesia no Diabético e no Portador de Insulinoma",0.95,8],["Insulina: Indicações, Contraindicações e Complicações",0.59,5],["Anestesia em Portador de Feocromocitoma e Outras Doenças da Suprarrenal",0.59,5],["Anestesia no Hiper e Hipoparatireoidismo",0.36,3],["Anestesia e Farmacoterapia Esteroide Prolongada: Mecanismos de Ação, Complicações e Contraindicações",0.24,2],["Crise Tireotóxica",0.24,2],["Complicações da Tireoidectomia",0.12,1]],
+ 48:[["Transplante de Fígado",1.31,11],["Transplante de Rim",1.19,10],["Anestesia no Paciente Transplantado",1.07,9],["Transplante de Pulmão",0.71,6],["Transplante de Coração",0.71,6],["Cuidados com Doadores de Órgãos",0.36,3],["Aspectos Legais no Transplante de Órgãos",0.12,1],["Farmacologia dos Imunossupressores",0,0],["Particularidades do Paciente Pediátrico",0,0]],
+ 50:[["Fisiopatologia",1.78,15],["Métodos de Tratamento",0.95,8],["Analgesia Multimodal",0.83,7],["Avaliação",0.59,5],["Drogas",0.48,4],["Serviço de Tratamento da Dor Aguda",0.24,2],["Técnicas",0.12,1]],
+ 52:[["Técnicas. Indicações, Repercussões e Complicações",4.28,36],["Ventiladores",0.36,3]],
+ 51:[["Classificação das Síndromes Dolorosas",1.07,9],["Fisiopatologia",0.95,8],["Métodos de Tratamento",0.83,7],["Drogas Adjuvantes",0.48,4],["Bloqueios Neurolíticos",0.36,3],["A Clínica de Dor",0.12,1],["Avaliação",0.12,1],["Bloqueios Anestésicos",0.12,1],["Analgésicos Sistêmicos",0,0]],
+ 38:[["Anestesia de Urgência no Dependente Químico. Interação com Agentes Anestésicos",1.07,9],["Avaliação e Preparo do Paciente para Cirurgia de Urgência. Prevenção de Regurgitação e Aspiração do Conteúdo Gástrico",0.83,7],["Fisiopatologia do Politraumatizado",0.83,7],["Anestesia de Urgência no Paciente Crítico",0.48,4],["Agentes e Técnicas Anestésicas. Indicações, Complicações",0.36,3],["Anestesia de Urgência no Paciente com Doenças Associadas",0.12,1]],
+ 44:[["Fisiologia da Termorregulação. Alterações Fisiopatológicas da Hipotermia Induzida e Acidental",1.43,12],["Hipotensão Arterial Induzida. Princípios e Técnicas. Controle do Paciente. Indicações, Contraindicações e Complicações",0.71,6],["Hipotermia Induzida. Princípios e Técnicas. Controle do Paciente. Indicações, Contraindicações e Complicações",0.59,5],["Hipotermia",0.48,4],["Hipotensão Arterial",0.12,1]],
+ 53:[["Indicadores de Qualidade: Construção, Análise e Interpretações",1.31,11],["Práticas Hospitalares Baseadas em Evidências",0.83,7],["Sistemas de Gerenciamento de Qualidade",0.83,7],["Acreditação Hospitalar",0.36,3],["Taxonomia",0.36,3]],
+ 49:[["Meios de Contraste",1.31,11],["Segurança Profissional",1.07,9],["Avaliação",0.36,3],["Equipamentos",0.24,2],["Monitorização",0.24,2],["Recuperação",0.12,1],["Transporte",0.12,1]],
+ 39:[["Anestesia para o Queimado",1.19,10],["Técnicas, Contraindicações e Complicações",1.07,9],["Anestesia para Cirurgia Plástica",0.83,7],["Posicionamento na Mesa Cirúrgica",0.12,1],["Cirurgia Estética e Reparadora",0,0]],
+ 40:[["Trauma de Face",1.9,16],["Cirurgia Ortognática",0.71,6],["Procedimentos Odontológicos",0.12,1]],
+ 54:[["Gerenciamento da Eficiência",0.24,2],["Gerenciamento do Serviço de Anestesia",0.24,2],["Gerenciamento de Conflitos",0.12,1],["Gerenciamento de Custos",0.12,1],["Cuidados e Esterilização de Material",0,0],["Gerenciamento da Utilização de Salas Cirúrgicas",0,0]]
+};
 /* Incidência da prova do ME2 (com subtemas), vinda do app do Marcos: [ponto, nome, %, questões, nível 1-4, [[subtema, %, questões]...]] */
 var INC_ME2=[
  [31,"Anestesia em Obstetrícia",12.53,59,4,[["Doenças Específicas da Gestação",2.12,10],["Anestesia nas Urgências Obstétricas",1.91,9],["Adaptações Fisiológicas da Gravidez e Implicações na Anestesia",1.49,7],["Circulação Uteroplacentária: fluxo uterino, função placentária, troca de gases, transferência placentária e efeito dos anestésicos",1.49,7],["Analgesia para o Parto Normal",1.27,6],["Fisiologia da Dor do Trabalho de Parto",1.06,5],["Anestesia para Cesariana",0.85,4],["Uterotônicos e Vasopressores",0.85,4],["Anestesia na Gestação de Alto Risco",0.64,3],["Anestesia para Cirurgias Fetais",0.64,3],["Anestesia para Intercorrências Não Obstétricas durante a Gravidez",0.64,3],["Técnicas, Cuidados e Complicações",0.42,2],["Doenças Associadas",0.21,1],["Efeitos de Técnicas e Agentes Anestésicos sobre a Evolução do Trabalho de Parto",0,0],["Técnicas, Indicações, Contraindicações e Complicações",0,0]]],
@@ -2818,7 +2839,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="15 (21/12/2026)";
+var APP_VERSION="16 (21/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -2948,20 +2969,20 @@ function incPct(p){ return String(p).replace(".",","); }
 function incRows(){
   if(state.incTab==="me2") return INC_ME2.map(function(t){ return {p:t[0],name:t[1],pct:t[2],q:t[3],lv:t[4],subs:t[5]}; });
   return Object.keys(INC).map(Number).filter(function(p){ return INC[p][1]>0; }).sort(function(a,b){ return INC[b][0]-INC[a][0] || a-b; })
-    .map(function(p){ return {p:p,name:INC_NAMES[p]||"",pct:INC[p][0],q:INC[p][1],lv:incLevel(INC[p][0]),subs:null}; });
+    .map(function(p){ return {p:p,name:INC_NAMES[p]||"",pct:INC[p][0],q:INC[p][1],lv:incLevel(INC[p][0]),subs:INC_SUBS[p]||null}; });
 }
 function viewInc(){
   setHeader("Incidência de temas","home");
   var tab=state.incTab==="me2"?"me2":"me3";
   var h='<div class="chips"><button class="chip'+(tab==="me3"?' on':'')+'" data-act="inctab" data-t="me3">Prova ME3 (sua)</button><button class="chip'+(tab==="me2"?' on':'')+'" data-act="inctab" data-t="me2">Prova ME2 (com subtemas)</button></div>'+
-    '<p class="small muted" style="margin-top:0">'+(tab==="me3"?'Quanto cada ponto caiu nas provas analisadas (dados que você enviou). Toque num ponto para ver os seus baralhos dele.':'Dados da prova do ME2, com subtemas (do app do Marcos). Toque num ponto para ver os subtemas.')+'</p><div class="list">';
+    '<p class="small muted" style="margin-top:0">'+(tab==="me3"?'Quanto cada ponto caiu nas provas analisadas (dados que você enviou). Toque num ponto para ver os subtemas e os seus baralhos dele.':'Dados da prova do ME2, com subtemas (do app do Marcos). Toque num ponto para ver os subtemas.')+'</p><div class="list">';
   incRows().forEach(function(t,i){
     var lv=INC_LV[t.lv], open=state.incOpen===t.p;
     h+='<div class="deck inc" style="border-left:4px solid '+lv[1]+'"><button class="inc-h" data-act="incopen" data-p="'+t.p+'"><span class="inc-r">'+(i+1)+'</span><span class="inc-t"><span class="inc-lv" style="color:'+lv[1]+'">● '+lv[0]+' incidência</span><b>P'+t.p+' · '+esc(t.name)+'</b><span class="small muted">'+(t.q?t.q+' questões analisadas':'')+'</span></span><span class="inc-p">'+incPct(t.pct)+'%<small>'+(open?'▲':'▼')+'</small></span></button>';
     if(open){
-      if(t.subs){
-        if(!t.subs.length) h+='<p class="small muted">Sem detalhe de subtemas.</p>';
-        else { h+='<div class="inc-subs">'; t.subs.forEach(function(s){ var c=s[1]>=2?INC_LV[2][1]:INC_LV[1][1]; if(!s[2]) c="var(--muted)";
+      if(t.subs || state.incTab!=="me2"){ t.subs=t.subs||[];
+        if(!t.subs.length) h+='<p class="small muted">Sem detalhe de subtemas para este ponto.</p>';
+        else { h+='<div class="inc-subs">'; t.subs.forEach(function(s){ var c=INC_LV[incLevel(s[1])][1]; if(!s[2]) c="var(--muted)";
           h+='<div class="inc-s"><span class="dot" style="background:'+c+'"></span><span class="inc-sn">'+esc(s[0])+'</span><span class="inc-sp">'+incPct(s[1])+'%<small>'+s[2]+' '+(s[2]===1?'questão':'questões')+'</small></span></div>'; }); h+='</div>'; }
       }
       var ds=db.decks.filter(function(d){ return deckPonto(d)===t.p; });
