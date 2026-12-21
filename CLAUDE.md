@@ -12,7 +12,7 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 ## Regras ao mudar o app
 - A cada publicação, subir juntos `APP_VERSION` (index.html) e `CACHE` (sw.js). Ele confere a versão em Ajustes.
 - Nunca alterar letras gregas nem colocar texto em caixa alta (troca β por B e causa erro de estudo).
-- Card: pergunta 22px em negrito; resposta 19px normal.
+- Card: pergunta 22px em negrito; resposta 19px normal. No topo do card: incidência do ponto (pílula); estrela de favorito no canto superior direito (versão 17).
 - Atualizar baralho pronto não pode sobrescrever card editado por ele (`note.edited`).
 - Testar antes de publicar (ex.: playwright-core + Chrome headless, servindo a pasta com `python3 -m http.server`; `?test` expõe `window.__fc`).
 
