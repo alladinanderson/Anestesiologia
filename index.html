@@ -129,6 +129,7 @@ label.lb{font-weight:600;font-size:15px;display:block}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
 .box h3{margin:0 0 6px;font-size:17px}
 .tb{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tbt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding:6px;border:1px dashed var(--line);border-radius:10px}.tbt[hidden]{display:none}
 .tb button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;min-width:44px;min-height:40px;padding:4px 10px;font-weight:700}
 .ed{min-height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);margin:4px 0 6px;outline:none;font-size:16px;overflow-wrap:break-word}
 .ed:focus{border-color:var(--accent)}
@@ -2846,7 +2847,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="21 (22/12/2026)";
+var APP_VERSION="22 (22/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3105,6 +3106,15 @@ function toolbar(id){
     '<button type="button" data-cmd="image" title="Imagem">🖼️ Imagem</button>'+
     (id==="ef"?'<button type="button" data-cmd="cloze" title="Transformar a seleção em lacuna">[…] Lacuna</button>':'')+
     '<button type="button" data-cmd="clear" title="Limpar formatação">⌫ Formato</button>'+
+    '<div class="tbt" hidden><span class="small muted">Tabela:</span>'+
+    '<button type="button" data-cmd="t-exit" title="Sair da tabela e escrever embaixo">↵ Sair</button>'+
+    '<button type="button" data-cmd="t-up" title="Mover a tabela para cima">⬆ Mover</button>'+
+    '<button type="button" data-cmd="t-down" title="Mover a tabela para baixo">⬇ Mover</button>'+
+    '<button type="button" data-cmd="t-row" title="Linha nova abaixo">+ Linha</button>'+
+    '<button type="button" data-cmd="t-col" title="Coluna nova à direita">+ Coluna</button>'+
+    '<button type="button" data-cmd="t-delrow" title="Apagar esta linha">− Linha</button>'+
+    '<button type="button" data-cmd="t-delcol" title="Apagar esta coluna">− Coluna</button>'+
+    '<button type="button" data-cmd="t-del" title="Apagar a tabela inteira">🗑 Tabela</button></div>'+
   '</div>';
 }
 function edHTML(html){ return (html||"").replace(/<img data-media="([^"]+)">/g,'<img data-media="$1">'); }
@@ -3128,7 +3138,7 @@ function viewEdit(){
   var ef=document.getElementById("ef"), eb=document.getElementById("eb"), ex=document.getElementById("ex");
   var updLabel=function(){ document.getElementById("bwrap").hidden = /\{\{c\d+::/.test(ef.innerHTML); };
   updLabel(); ef.addEventListener("input", updLabel);
-  [ef,eb,ex].forEach(function(ed){ ed.addEventListener("paste", onPaste); ed.addEventListener("focus", function(){ lastEd=ed; }); });
+  [ef,eb,ex].forEach(function(ed){ padTables(ed); ed.addEventListener("paste", onPaste); ed.addEventListener("keydown", tableKeys); ed.addEventListener("focus", function(){ lastEd=ed; }); });
   lastEd = ef;
   if(!n) ef.focus();
 }
@@ -3138,6 +3148,56 @@ document.addEventListener("selectionchange", function(){
   var r=s.getRangeAt(0), el=r.commonAncestorContainer; el = el.nodeType===1?el:el.parentNode;
   var ed = el && el.closest && el.closest(".ed"); if(ed){ lastEd=ed; savedRange=r.cloneRange(); }
 });
+
+/* Tabelas no editor (versão 22): sempre há uma linha antes e depois da tabela para o cursor poder sair; barra "Tabela:" aparece com o cursor dentro dela. */
+function emptyLine(){ var d=document.createElement("div"); d.appendChild(document.createElement("br")); return d; }
+function isBlankNode(x){ return x && ((x.nodeType===3 && !x.textContent.trim()) || (x.nodeType===1 && x.tagName==="BR")); }
+function padTables(ed){
+  ed.querySelectorAll("table").forEach(function(t){
+    if(t.parentNode.closest && t.parentNode.closest("td,th")) return;
+    var nx=t.nextSibling; while(nx && nx.nodeType===3 && !nx.textContent.trim()) nx=nx.nextSibling;
+    if(!nx || nx.tagName==="TABLE") t.parentNode.insertBefore(emptyLine(), t.nextSibling);
+    else if(nx.tagName==="BR" && !nx.nextSibling){ t.parentNode.replaceChild(emptyLine(), nx); }
+    var pv=t.previousSibling; while(pv && pv.nodeType===3 && !pv.textContent.trim()) pv=pv.previousSibling;
+    if(!pv || pv.tagName==="TABLE") t.parentNode.insertBefore(emptyLine(), t);
+  });
+}
+function caretIn(node, atEnd){ var r=document.createRange(); r.selectNodeContents(node); r.collapse(!atEnd); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); savedRange=r.cloneRange(); }
+function curCell(){ var s=window.getSelection(); if(!s.rangeCount) return null; var el=s.getRangeAt(0).startContainer; el=el.nodeType===1?el:el.parentNode; return el && el.closest ? el.closest("td,th") : null; }
+function tableCmd(ed,cmd){
+  var cell=curCell(); if(!cell || !ed.contains(cell)){ toast("Toque dentro da tabela primeiro."); return; }
+  var tr=cell.parentNode, t=cell.closest("table"), ci=Array.prototype.indexOf.call(tr.children,cell), rows=t.querySelectorAll("tr");
+  if(cmd==="t-exit"){ padTables(ed); var nx=t.nextSibling; while(nx && nx.nodeType===3) nx=nx.nextSibling; caretIn(nx||t.parentNode, false); }
+  else if(cmd==="t-up"||cmd==="t-down"){
+    padTables(ed);
+    // pula a linha vazia vizinha e troca de lugar com o bloco de texto seguinte/anterior
+    var sib=function(x){ var y=cmd==="t-up"?x.previousSibling:x.nextSibling; while(y && (isBlankNode(y) || (y.nodeType===1 && y.tagName==="DIV" && !y.textContent.trim() && !y.querySelector("img,table")))) y=cmd==="t-up"?y.previousSibling:y.nextSibling; return y; };
+    var o=sib(t);
+    if(!o){ toast(cmd==="t-up"?"A tabela já está no começo.":"A tabela já está no fim."); }
+    else { if(cmd==="t-up") t.parentNode.insertBefore(t,o); else t.parentNode.insertBefore(t,o.nextSibling); padTables(ed); caretIn(cell,true); }
+  }
+  else if(cmd==="t-row"){ var nr=document.createElement("tr"); for(var i=0;i<tr.children.length;i++){ var c=document.createElement("td"); c.innerHTML="<br>"; nr.appendChild(c); } tr.parentNode.insertBefore(nr,tr.nextSibling); caretIn(nr.children[Math.min(ci,nr.children.length-1)],false); }
+  else if(cmd==="t-col"){ rows.forEach(function(r){ var ref=r.children[ci], c=document.createElement(ref && ref.tagName==="TH"?"th":"td"); c.innerHTML="<br>"; r.insertBefore(c, ref?ref.nextSibling:null); }); caretIn(tr.children[ci+1],false); }
+  else if(cmd==="t-delrow"){ if(rows.length<=1) return tableCmd(ed,"t-del"); var nxr=tr.nextElementSibling||tr.previousElementSibling; tr.remove(); if(nxr) caretIn(nxr.children[Math.min(ci,nxr.children.length-1)]||nxr,false); }
+  else if(cmd==="t-delcol"){ if(tr.children.length<=1) return tableCmd(ed,"t-del"); rows.forEach(function(r){ if(r.children[ci]) r.children[ci].remove(); }); caretIn(tr.children[Math.min(ci,tr.children.length-1)],false); }
+  else if(cmd==="t-del"){ ask("Apagar a tabela inteira?",{ok:"Apagar",danger:true}).then(function(ok){ if(!ok) return; var nx=t.nextSibling; t.remove(); padTables(ed); if(nx && nx.parentNode) caretIn(nx,false); tbtUpdate(); }); return; }
+  tbtUpdate();
+}
+function tbtUpdate(){
+  var cell=curCell(), ed=cell && cell.closest(".ed");
+  document.querySelectorAll(".tb").forEach(function(tb){ var bar=tb.querySelector(".tbt"); if(bar) bar.hidden = !(ed && tb.dataset.for===ed.id); });
+}
+document.addEventListener("selectionchange", function(){ if(document.querySelector(".tbt")) tbtUpdate(); });
+function tableKeys(e){
+  var cell=curCell(); if(!cell) return;
+  var ed=e.currentTarget, tr=cell.parentNode, t=cell.closest("table");
+  if(e.key==="Tab"){
+    e.preventDefault();
+    var cells=Array.prototype.slice.call(t.querySelectorAll("td,th")), i=cells.indexOf(cell)+(e.shiftKey?-1:1);
+    if(i>=cells.length){ tableCmd(ed,"t-row"); return; }
+    if(i>=0) caretIn(cells[i],true);
+  } else if(e.key==="ArrowDown" && !tr.nextElementSibling && !(tr.parentNode.nextElementSibling)){ e.preventDefault(); tableCmd(ed,"t-exit"); }
+}
 function restoreSel(ed){
   ed.focus();
   if(savedRange && ed.contains(savedRange.commonAncestorContainer)){ var s=window.getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
@@ -3166,7 +3226,7 @@ app.addEventListener("mousedown", function(e){ if(e.target.closest(".tb button")
 app.addEventListener("click", function(e){
   var b=e.target.closest(".tb button"); if(!b) return;
   e.preventDefault(); e.stopPropagation();
-  var ed=document.getElementById(b.parentNode.dataset.for), cmd=b.dataset.cmd;
+  var ed=document.getElementById(b.closest(".tb").dataset.for), cmd=b.dataset.cmd;
   restoreSel(ed);
   if(cmd==="bold"||cmd==="italic"||cmd==="underline") document.execCommand(cmd);
   else if(cmd==="red") document.execCommand("foreColor",false,"#c0392b");
@@ -3174,9 +3234,11 @@ app.addEventListener("click", function(e){
   else if(cmd==="mark"){ var mc=b.dataset.c||"#fff3a0"; if(!document.execCommand("hiliteColor",false,mc)) document.execCommand("backColor",false,mc); }
   else if(cmd==="list") document.execCommand("insertUnorderedList");
   else if(cmd==="clear") document.execCommand("removeFormat");
+  else if(cmd.indexOf("t-")===0){ tableCmd(ed,cmd); return; }
   else if(cmd==="table"){
     var row=function(tag){ return '<tr><'+tag+'>&nbsp;</'+tag+'><'+tag+'>&nbsp;</'+tag+'><'+tag+'>&nbsp;</'+tag+'></tr>'; };
     document.execCommand("insertHTML",false,'<table><tbody>'+row("th")+row("td")+row("td")+'</tbody></table><br>');
+    padTables(ed); tbtUpdate();
   }
   else if(cmd==="image"){
     var p=document.getElementById("imgpick"); p.value=""; p.onchange=function(){
@@ -3745,7 +3807,8 @@ var actions={
   flip:function(){ if(!session.showBack){ session.showBack=true; render(); } },
   grade:function(ds){ answer(+ds.g); },
   savenote:function(){
-    var f=sanitize(document.getElementById("ef").innerHTML), b=sanitize(document.getElementById("eb").innerHTML), x=sanitize(document.getElementById("ex").innerHTML), star=document.getElementById("star").checked;
+    var trimEd=function(h){ return h.replace(/^(\s|<div><br><\/div>|<br>)+/,"").replace(/(\s|<div><br><\/div>|<br>)+$/,""); };
+    var f=trimEd(sanitize(document.getElementById("ef").innerHTML)), b=trimEd(sanitize(document.getElementById("eb").innerHTML)), x=trimEd(sanitize(document.getElementById("ex").innerHTML)), star=document.getElementById("star").checked;
     var cloze=/\{\{c\d+::/.test(f); if(cloze) b="";
     if(!stripHTML(f) && f.indexOf("<img")<0){ toast("Preencha a frente."); return; }
     if(!cloze && !stripHTML(b) && !/<img|<table/.test(b)){ toast("Preencha a resposta (ou crie uma lacuna na frente)."); return; }
