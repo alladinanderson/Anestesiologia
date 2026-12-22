@@ -12,6 +12,7 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 ## Regras ao mudar o app
 - A cada publicação, subir juntos `APP_VERSION` (index.html) e `CACHE` (sw.js). Ele confere a versão em Ajustes.
 - Nunca alterar letras gregas nem colocar texto em caixa alta (troca β por B e causa erro de estudo).
+- Editor: marca-texto amarelo, verde, azul e vermelho claro (versão 21, botões `data-cmd="mark" data-c`).
 - Card: pergunta 22px em negrito; resposta 19px normal. No topo do card: incidência do ponto (pílula); estrela de favorito no canto superior direito (versão 17).
 - Atualizar baralho pronto não pode sobrescrever card editado por ele (`note.edited`). Desde a versão 19, cada card do catálogo guarda `note.src` (hash do texto que veio do catálogo, `txtHash`); se o texto atual for diferente, `installPack` marca `edited` e preserva (pega também edições antigas, de antes da versão 10, que não tinham a marca). Os baralhos do catálogo não mudaram desde a versão 6.
 - Testar antes de publicar (ex.: playwright-core + Chrome headless, servindo a pasta com `python3 -m http.server`; `?test` expõe `window.__fc`).

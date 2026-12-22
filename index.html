@@ -2846,7 +2846,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="20 (21/12/2026)";
+var APP_VERSION="21 (22/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3096,7 +3096,10 @@ function toolbar(id){
     '<button type="button" data-cmd="underline" title="Sublinhado"><u>U</u></button>'+
     '<button type="button" data-cmd="red" title="Texto vermelho" style="color:#c0392b">A</button>'+
     '<button type="button" data-cmd="blue" title="Texto azul" style="color:#1f5fa8">A</button>'+
-    '<button type="button" data-cmd="mark" title="Marca-texto" style="background:#fff3a0;color:#111">ab</button>'+
+    '<button type="button" data-cmd="mark" data-c="#fff3a0" title="Marca-texto amarelo" style="background:#fff3a0;color:#111">ab</button>'+
+    '<button type="button" data-cmd="mark" data-c="#c9f2c7" title="Marca-texto verde" style="background:#c9f2c7;color:#111">ab</button>'+
+    '<button type="button" data-cmd="mark" data-c="#cfe5ff" title="Marca-texto azul" style="background:#cfe5ff;color:#111">ab</button>'+
+    '<button type="button" data-cmd="mark" data-c="#ffd3d3" title="Marca-texto vermelho claro" style="background:#ffd3d3;color:#111">ab</button>'+
     '<button type="button" data-cmd="list" title="Lista">• Lista</button>'+
     '<button type="button" data-cmd="table" title="Tabela">Tabela</button>'+
     '<button type="button" data-cmd="image" title="Imagem">🖼️ Imagem</button>'+
@@ -3168,7 +3171,7 @@ app.addEventListener("click", function(e){
   if(cmd==="bold"||cmd==="italic"||cmd==="underline") document.execCommand(cmd);
   else if(cmd==="red") document.execCommand("foreColor",false,"#c0392b");
   else if(cmd==="blue") document.execCommand("foreColor",false,"#1f5fa8");
-  else if(cmd==="mark"){ if(!document.execCommand("hiliteColor",false,"#fff3a0")) document.execCommand("backColor",false,"#fff3a0"); }
+  else if(cmd==="mark"){ var mc=b.dataset.c||"#fff3a0"; if(!document.execCommand("hiliteColor",false,mc)) document.execCommand("backColor",false,mc); }
   else if(cmd==="list") document.execCommand("insertUnorderedList");
   else if(cmd==="clear") document.execCommand("removeFormat");
   else if(cmd==="table"){
