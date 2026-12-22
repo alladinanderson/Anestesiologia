@@ -2847,7 +2847,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="22 (22/12/2026)";
+var APP_VERSION="23 (22/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -2936,7 +2936,7 @@ function viewStudy(){
   setHeader(d.name,"deck");
   session.queue=session.queue.filter(function(id){ return cardById(id); });
   if(!session.queue.length){
-    app.innerHTML='<div class="done"><div class="emoji">✅</div><h2>Fim por hoje</h2><p class="muted">'+session.done+' respostas nesta sessão.</p><button class="btn primary" data-act="open" data-id="'+d.id+'">Voltar ao baralho</button></div>';
+    app.innerHTML='<div class="done"><div class="emoji">✅</div><h2>Fim por hoje</h2><p class="muted">'+session.done+' respostas nesta sessão.</p>'+(session.hist&&session.hist.length?'<button class="btn" data-act="undo" style="margin-bottom:10px">↶ Voltar ao card anterior</button>':'')+'<button class="btn primary" data-act="open" data-id="'+d.id+'">Voltar ao baralho</button></div>';
     return;
   }
   var c=cardById(session.queue[0]), ch=cardHTML(c), n=0,l=0,r=0;
@@ -2947,17 +2947,28 @@ function viewStudy(){
   else if(ch.cloze) h+='<div class="back">'+ch.back+'</div>'+expHTML(ch.extra);
   else h+='<div class="front">'+ch.front+'</div><hr><div class="back ans">'+ch.back+'</div>'+expHTML(ch.extra);
   h+='</div>';
-  if(!session.showBack) h+='<button class="btn primary big" style="margin-top:14px" data-act="flip">Mostrar resposta</button>';
+  if(!session.showBack) h+='<button class="btn primary big" style="margin-top:14px" data-act="flip">Mostrar resposta</button>'+(session.hist&&session.hist.length?'<div class="row"><button class="btn" data-act="undo">↶ Voltar ao card anterior</button></div>':'');
   else {
     var now=Date.now(); h+='<div class="grades">';
     for(var g=1; g<=5; g++){ var x=schedule(c,g,true); h+='<button class="grade k'+g+'" data-act="grade" data-g="'+g+'">'+GRADES[g-1]+'<small>'+fmtWait(x.due-now)+'</small></button>'; }
-    h+='</div><div class="row"><button class="btn" data-act="editcur">Editar este card</button></div>';
+    h+='</div><div class="row">'+(session.hist&&session.hist.length?'<button class="btn" data-act="undo">↶ Voltar ao card anterior</button>':'')+'<button class="btn" data-act="editcur">Editar este card</button></div>';
   }
   app.innerHTML=h; hydrate(app);
+}
+/* Voltar ao card anterior (versão 23): desfaz a última resposta da sessão, como o "desfazer" do Anki. */
+function undoAnswer(){
+  var hs=session.hist; if(!hs || !hs.length){ toast("Nada para voltar."); return; }
+  var h=hs.pop(), cur=cardById(h.id), old=h.card, d=deckById(h.deckId);
+  if(cur){ old.mod=Date.now(); db.cards[db.cards.indexOf(cur)]=old; }
+  if(d){ d.newLog=h.newLog; d.mod=Date.now(); }
+  session.queue=h.queue.filter(function(id){ return cardById(id); }); session.done=h.done; session.showBack=true;
+  save(); if(state.view!=="study") go("study"); else render(); toast("Voltou ao card anterior. Responda de novo.");
 }
 function answer(g){
   var c=cardById(session.queue[0]); if(!c) return;
   var d=deckById(c.deckId);
+  (session.hist=session.hist||[]).push({id:c.id, card:JSON.parse(JSON.stringify(c)), queue:session.queue.slice(), done:session.done, deckId:d.id, newLog:JSON.parse(JSON.stringify(d.newLog||{date:"",count:0}))});
+  if(session.hist.length>50) session.hist.shift();
   if(c.state==="new"){ var t=todayStr(); if(!d.newLog||d.newLog.date!==t) d.newLog={date:t,count:0}; d.newLog.count++; }
   var x=schedule(c,g,false); x.mod=Date.now(); d.mod=x.mod; if(g===1){ x.errIn=true; x.errN=(x.errN||0)+1; x.errLast=x.mod; } db.cards[db.cards.indexOf(c)]=x; save();
   session.queue.shift();
@@ -3844,6 +3855,7 @@ var actions={
   incopen:function(ds){ var p=+ds.p; state.incOpen = state.incOpen===p ? null : p; state.incScroll=state.incOpen; render(); },
   errcat:function(ds){ go("errors",{errCat:ds.cat,errOpen:null}); },
   errsort:function(ds){ go("errors",{errSort:ds.s}); },
+  undo:function(){ undoAnswer(); },
   lsort:function(ds){ state.listSort=ds.s||""; renderCardList(); },
   fsort:function(ds){ db.settings.folderSort=db.settings.folderSort||{}; db.settings.folderSort[ds.cat]=ds.s; save(); if(state.view==="ready" && readyList) drawReady(); else render(); },
   erropen:function(ds){ state.errOpen = state.errOpen===ds.id ? null : ds.id; render(); },
@@ -3881,8 +3893,10 @@ app.addEventListener("click",function(e){
   var fn=actions[b.dataset.act]; if(fn) fn(b.dataset,b);
 });
 document.addEventListener("keydown",function(e){
-  if(state.view!=="study"||!session||!session.queue.length) return;
+  if(state.view!=="study"||!session) return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName)) return;
+  if((e.ctrlKey||e.metaKey)&&(e.key==="z"||e.key==="Z")){ e.preventDefault(); undoAnswer(); return; }
+  if(!session.queue.length) return;
   if(!session.showBack&&(e.key===" "||e.key==="Enter")){ e.preventDefault(); actions.flip(); }
   else if(session.showBack&&/^[1-5]$/.test(e.key)) answer(+e.key);
 });
@@ -3909,7 +3923,7 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   render();
   handleSyncLink();
   if(syncCfg()) setTimeout(function(){ syncNow(false); }, 800);
-  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,syncAll:syncAll,subOfCard:subOfCard,version:APP_VERSION};
+  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,undo:undoAnswer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,syncAll:syncAll,subOfCard:subOfCard,version:APP_VERSION};
 });
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
