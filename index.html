@@ -2852,7 +2852,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="25 (25/12/2026)";
+var APP_VERSION="26 (25/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3337,7 +3337,19 @@ function viewSettings(){
       '<option value="__new">+ Nova categoria…</option></select>'+
     '<p class="hint">Agrupa baralhos numa pasta na tela inicial. Para pasta dentro de pasta, use “/” no nome (ex.: Anestesiologia/Revisão).</p>'+
     '<button class="btn primary big" data-act="savesettings">Salvar</button>'+
+    '<div class="box"><h3>Juntar com outro baralho</h3><p class="small muted">Os cards deste baralho, com o progresso, passam para o baralho escolhido, e este deixa de existir.</p>'+
+      '<select id="mergeto"><option value="">Escolha o baralho…</option>'+db.decks.filter(function(x){ return x.id!==d.id; }).sort(function(a,b){ return a.name.localeCompare(b.name,"pt"); }).map(function(x){ return '<option value="'+x.id+'"'+(deckPonto(x)!=null&&deckPonto(x)===deckPonto(d)?' style="font-weight:700"':'')+'>'+esc(x.name)+'</option>'; }).join("")+'</select>'+
+      '<div class="row"><button class="btn" data-act="mergedeck">Juntar</button></div></div>'+
     '<div class="box"><h3>Outras opções</h3><div class="row"><button class="btn" data-act="resetdeck">Zerar progresso</button><button class="btn danger" data-act="deldeck">Excluir baralho</button></div></div>';
+}
+/* Juntar baralhos (versão 26): notas e cards passam para o destino com o progresso; viram cards próprios (sem key) para viajarem inteiros na sincronização. */
+function mergeDecks(srcId, dstId){
+  var src=deckById(srcId), dst=deckById(dstId); if(!src||!dst||src===dst) return 0;
+  var t=Date.now(), n=0;
+  db.notes.forEach(function(x){ if(x.deckId!==srcId) return; x.deckId=dstId; delete x.key; delete x.src; delete x.edited; x.mod=t; n++; });
+  db.cards.forEach(function(c){ if(c.deckId===srcId){ c.deckId=dstId; c.mod=t; } });
+  db.decks=db.decks.filter(function(x){ return x.id!==srcId; }); dst.mod=t;
+  return n;
 }
 
 /* ---------- ajustes gerais (data da prova) ---------- */
@@ -3853,6 +3865,10 @@ var actions={
     if(ct==="__new") ask("Nome da nova categoria:",{input:"",ok:"Criar"}).then(function(c){ fin(c&&c.trim()?c:null); }); else fin(ct); },
   resetdeck:function(){ ask("Zerar o progresso de todos os cards deste baralho? Os cards continuam, mas voltam a ser novos.",{ok:"Zerar",danger:true}).then(function(ok){ if(!ok) return;
     db.cards.forEach(function(c){ if(c.deckId===state.deckId){ var s=newSched(); for(var k in s) c[k]=s[k]; c.mod=Date.now(); } }); deckById(state.deckId).newLog={date:"",count:0}; deckById(state.deckId).mod=Date.now(); save(); toast("Progresso zerado."); go("deck"); }); },
+  mergedeck:function(){ var d=deckById(state.deckId), to=document.getElementById("mergeto").value, dst=deckById(to);
+    if(!dst){ toast("Escolha o baralho de destino."); return; }
+    ask("Juntar “"+d.name+"” dentro de “"+dst.name+"”? Os cards e o progresso passam para lá e “"+d.name+"” deixa de existir.",{ok:"Juntar"}).then(function(ok){ if(!ok) return;
+      var n=mergeDecks(d.id,dst.id); save(); toast(n+" cards juntados em “"+dst.name+"”."); go("deck",{deckId:dst.id,q:""}); }); },
   deldeck:function(){ var d=deckById(state.deckId); ask("Excluir o baralho “"+d.name+"” e todos os seus cards? Não dá para desfazer.",{ok:"Excluir",danger:true}).then(function(ok){ if(!ok) return;
     db.decks=db.decks.filter(function(x){return x.id!==d.id;}); db.notes=db.notes.filter(function(n){return n.deckId!==d.id;}); db.cards=db.cards.filter(function(c){return c.deckId!==d.id;}); save(); toast("Baralho excluído."); go("home"); }); },
   saveexam:function(){ db.settings.examDate=document.getElementById("exd").value||""; db.settings.mod=Date.now(); reschedToExam(); save(); toast(db.settings.examDate?"Data da prova salva.":"Data apagada."); render(); },
@@ -3935,7 +3951,7 @@ openIDB().then(function(){ return idbGet("kv","db"); }).then(function(saved){
   render();
   handleSyncLink();
   if(syncCfg()) setTimeout(function(){ syncNow(false); }, 800);
-  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,undo:undoAnswer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,syncAll:syncAll,subOfCard:subOfCard,version:APP_VERSION};
+  if(/[?&]test/.test(location.search)) window.__fc={db:function(){return db;},go:go,state:state,setSession:function(q){session={queue:q,showBack:true,done:0};},syncNow:syncNow,installPack:installPack,answer:answer,undo:undoAnswer,addNote:addNote,deleteNote:deleteNote,save:save,connectSync:connectSync,mergeDecks:mergeDecks,syncAll:syncAll,subOfCard:subOfCard,version:APP_VERSION};
 });
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
