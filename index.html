@@ -2852,7 +2852,7 @@ function incLevel(p){ return p>=1?4:(p>=0.5?3:(p>=0.2?2:1)); }
 function incPill(n){ var x=incOf(n); if(!x) return ""; var lv=incLevel(x[0]);
   return '<span class="pill inc l'+lv+'" title="'+x[1]+' questões analisadas">'+(lv===4?'🔥 ':'')+String(x[0]).replace(".",",")+'% da prova</span>'; }
 function byInc(getN){ return function(a,b){ var ia=incOf(getN(a)), ib=incOf(getN(b)); var va=ia?ia[0]:-1, vb=ib?ib[0]:-1; return vb-va; }; }
-var APP_VERSION="24 (22/12/2026)";
+var APP_VERSION="25 (25/12/2026)";
 var OLD_CATS={"MR2":"Anestesiologia/AnestReview Cards/ME2","MR3":"Anestesiologia/AnestReview Cards/ME3"};
 /* Pastas dentro de pastas: a categoria é um caminho separado por "/" (ex.: "Anestesiologia/AnestReview Cards/ME2"). */
 function catLabel(c){ var s=(c||"").split("/"); return s[s.length-1]; }
@@ -3280,14 +3280,20 @@ function viewImport(){
     '<div class="box"><h3>Como fazer</h3><p class="small muted" style="margin:0">Cole um card por linha: <b>pergunta ; resposta ; explicação</b> (a explicação é opcional) — exemplo: <i>Capital da França ; Paris ; É a maior cidade do país</i>.<br><br>'+
     'Também dá para copiar duas colunas de uma planilha e colar aqui, ou escolher um arquivo .csv / .txt (inclusive exportado do Anki como texto). Para lacuna, use <i>{{c1::trecho}}</i> na pergunta.</p></div>'+
     '<textarea id="imp" rows="9" placeholder="Pergunta ; Resposta"></textarea>'+
-    '<div class="row"><label class="btn" style="text-align:center">Escolher arquivo<input id="impfile" type="file" accept=".csv,.txt,.tsv,text/plain,text/csv" hidden></label></div>'+
+    '<div class="row"><label class="btn" style="text-align:center">Escolher arquivo<input id="impfile" type="file" accept=".csv,.txt,.tsv,.json,text/plain,text/csv,application/json" hidden></label></div>'+
     '<label class="lb" for="sep">Separador</label><select id="sep"><option value="auto">Automático</option><option value=";">Ponto e vírgula ( ; )</option>'+
     '<option value="\t">Tabulação (copiado de planilha)</option><option value=",">Vírgula ( , )</option><option value="|">Barra ( | )</option></select>'+
     '<p id="prev" class="muted small"></p><button class="btn primary big" data-act="doimport">Importar</button>';
   var ta=document.getElementById("imp"), sel=document.getElementById("sep"), fi=document.getElementById("impfile");
   function upd(){ var r=parseImport(ta.value, sel.value); document.getElementById("prev").textContent = ta.value.trim() ? (r.length+" card(s) reconhecido(s)"+(r.length?" — primeiro: “"+stripHTML(r[0][0]).slice(0,60)+"”":"")) : ""; }
   ta.addEventListener("input",upd); sel.addEventListener("change",upd);
-  fi.addEventListener("change",function(){ var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ta.value=String(rd.result).replace(/^\uFEFF/,""); upd(); }; rd.readAsText(f); });
+  fi.addEventListener("change",function(){ var f=fi.files&&fi.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ var txt=String(rd.result).replace(/^\uFEFF/,""); if(packFromText(txt)) return; ta.value=txt; upd(); }; rd.readAsText(f); });
+}
+/* Arquivo de baralho (.json) escolhido em "Importar" de um baralho: vira baralho próprio, como em Baralhos prontos (versão 25). */
+function packFromText(txt){
+  if(!/^\s*\{/.test(txt)) return false;
+  try{ var p=JSON.parse(txt); if(p && p.format==="flashcards-deck" && Array.isArray(p.notes)){ installPack(p); return true; } }catch(e){}
+  return false;
 }
 function parseDelimited(text, delim){
   var rows=[],row=[],f="",q=false,i=0,ch;
@@ -3835,6 +3841,7 @@ var actions={
   resetnote:function(){ ask("Recomeçar este card como se nunca tivesse sido estudado?",{ok:"Recomeçar"}).then(function(ok){ if(!ok) return;
     db.cards.forEach(function(c){ if(c.noteId===state.noteId){ var s=newSched(); for(var k in s) c[k]=s[k]; c.mod=Date.now(); } }); save(); toast("Card recomeçado."); go("deck"); }); },
   doimport:function(){
+    if(packFromText(document.getElementById("imp").value)) return;
     var r=parseImport(document.getElementById("imp").value, document.getElementById("sep").value);
     if(!r.length){ toast("Nenhum card reconhecido. Confira o separador."); return; }
     var t=Date.now(); r.forEach(function(x,i){ addNote(state.deckId,x[0],x[1],false,t+i,x[2]); }); save(); toast(r.length+" card(s) importado(s)."); go("deck");
