@@ -22,6 +22,8 @@ O dono é o Alladin (residente R3 de Anestesiologia). Ele escreve em português;
 - Atualizar baralho pronto não pode sobrescrever card editado por ele (`note.edited`). Desde a versão 19, cada card do catálogo guarda `note.src` (hash do texto que veio do catálogo, `txtHash`); se o texto atual for diferente, `installPack` marca `edited` e preserva (pega também edições antigas, de antes da versão 10, que não tinham a marca). Os baralhos do catálogo não mudaram desde a versão 6.
 - Testar antes de publicar (ex.: playwright-core + Chrome headless, servindo a pasta com `python3 -m http.server`; `?test` expõe `window.__fc`).
 
+- Arquivo de baralho com `removed` (versão 28): lista de `key` tiradas pelo autor; ao importar de novo, `installPack` apaga esses cards (menos os editados) e guarda em `removedKeys`.
+
 ## Incidência (versão 14)
 - Tabela `INC` no index.html: % da prova e nº de questões por ponto (dados do Alladin, 21/12/2026). Baralhos e pastas "Ponto N" mostram a incidência e são ordenados do mais cobrado ao menos cobrado.
 
